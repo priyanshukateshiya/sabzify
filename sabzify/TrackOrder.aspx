@@ -1,4 +1,4 @@
-﻿<%@ Page Title="Track Your Order" Language="C#" MasterPageFile="~/Site.Master" AutoEventWireup="true" CodeBehind="TrackOrder.aspx.cs" Inherits="sabzify.TrackOrder" UnobtrusiveValidationMode="None" ResponseEncoding="utf-8" %>
+<%@ Page Title="Track Your Order" Language="C#" MasterPageFile="~/Site.Master" AutoEventWireup="true" CodeBehind="TrackOrder.aspx.cs" Inherits="sabzify.TrackOrder" UnobtrusiveValidationMode="None" ResponseEncoding="utf-8" %>
 
 <asp:Content ID="TrackOrderContent" ContentPlaceHolderID="MainContent" runat="server">
 
@@ -336,7 +336,7 @@
 
         <div class="track-head">
             <h1 class="track-title">Track Your Order</h1>
-            <p class="track-order-no">Order #SBZ-8924-M</p>
+            <p class="track-order-no">Order #<asp:Literal ID="litOrderNumber" runat="server" /></p>
         </div>
 
         <div class="track-cols">
@@ -344,60 +344,32 @@
             <div class="track-main">
                 <div class="track-card track-status">
 
-                    <p class="track-eta">Arriving at 10:30 AM</p>
+                    <p class="track-eta"><asp:Literal ID="litEta" runat="server" /></p>
 
+                    <%-- Five hardcoded stages with invented times until now, the
+                         fourth always "current" whatever the order was doing.
+
+                         The stage list is driven by dbo.OrderStatusHistory and the
+                         order's current status. It is four stages, not five:
+                         CK_Orders_Status allows Pending, Confirmed, Out for
+                         Delivery, Delivered and Cancelled, so the old "Packing"
+                         step could never be reached by anything and has no row to
+                         read. A cancelled order renders its own single stage. --%>
                     <div class="track-steps">
                         <span class="track-line"></span>
-                        <span class="track-line-done"></span>
+                        <span class="track-line-done" id="trackLineDone" runat="server"></span>
 
-                        <div class="track-step">
-                            <div class="track-dot">
-                                <svg viewBox="0 0 24 24" aria-hidden="true">
-                                    <path d="M9.5 17.6 4 12l1.6-1.6 3.9 3.9L18.4 5.4 20 7z" />
-                                </svg>
-                            </div>
-                            <div class="track-step-label">Order Placed</div>
-                            <div class="track-step-time">08:15 AM</div>
-                        </div>
-
-                        <div class="track-step">
-                            <div class="track-dot">
-                                <svg viewBox="0 0 24 24" aria-hidden="true">
-                                    <path d="M9 2h6a1 1 0 0 1 1 1v1h2a1 1 0 0 1 1 1v16H5V5a1 1 0 0 1 1-1h2V3a1 1 0 0 1 1-1zm1 2v1h4V4zm-2 7h8v1.6H8zm0 4h8v1.6H8z" />
-                                </svg>
-                            </div>
-                            <div class="track-step-label">Confirmed</div>
-                            <div class="track-step-time">08:20 AM</div>
-                        </div>
-
-                        <div class="track-step">
-                            <div class="track-dot">
-                                <svg viewBox="0 0 24 24" aria-hidden="true">
-                                    <path d="M12 2 3 6v12l9 4 9-4V6zm0 2.2 6.3 2.8L12 9.8 5.7 7zM5 8.6l6 2.7v8.1l-6-2.7zm14 8.1-6 2.7v-8.1l6-2.7z" />
-                                </svg>
-                            </div>
-                            <div class="track-step-label">Packing</div>
-                            <div class="track-step-time">09:00 AM</div>
-                        </div>
-
-                        <div class="track-step track-step--current">
-                            <div class="track-dot">
-                                <svg viewBox="0 0 24 24" aria-hidden="true">
-                                    <path d="M3 5h11v10H3zm12 3h3.5l2.5 3v4h-6zM7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm11 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4z" />
-                                </svg>
-                            </div>
-                            <div class="track-step-label">Out for Delivery</div>
-                            <div class="track-step-time">09:45 AM</div>
-                        </div>
-
-                        <div class="track-step track-step--pending">
-                            <div class="track-dot">
-                                <svg viewBox="0 0 24 24" aria-hidden="true">
-                                    <path d="M12 3 3 10.5V21h6v-6h6v6h6V10.5z" />
-                                </svg>
-                            </div>
-                            <div class="track-step-label">Delivered</div>
-                        </div>
+                        <asp:Repeater ID="rptSteps" runat="server">
+                            <ItemTemplate>
+                                <div class='<%# "track-step " + Eval("CssModifier") %>'>
+                                    <div class="track-dot">
+                                        <%# StageIcon(Eval("Status")) %>
+                                    </div>
+                                    <div class="track-step-label"><%# Server.HtmlEncode(Eval("Label").ToString()) %></div>
+                                    <div class="track-step-time"><%# Server.HtmlEncode(Eval("TimeText").ToString()) %></div>
+                                </div>
+                            </ItemTemplate>
+                        </asp:Repeater>
 
                     </div>
 
@@ -406,41 +378,38 @@
 
             <div class="track-side">
 
+                <%-- This card was headed "Delivery Partner" and showed the literal
+                     name "Pratik Nakum" to every visitor. There is no courier table
+                     in the schema and no screen that assigns one, so there is
+                     nothing real to put under that heading. It shows the order's
+                     own delivery details instead - which is data that exists. --%>
                 <div class="track-card">
-                    <div class="track-card-title">Delivery Partner</div>
+                    <div class="track-card-title">Delivering To</div>
                     <div class="track-partner">
-                        <div class="track-avatar"></div>
-                        <div class="track-partner-name">Pratik Nakum</div>
-                        <%-- UI only: plain button, so it never posts back. --%>
-                        <button type="button" class="track-call" aria-label="Call Pratik Nakum">
-                            <svg viewBox="0 0 24 24" aria-hidden="true">
-                                <path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.24 11.4 11.4 0 0 0 3.6.58 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1 11.4 11.4 0 0 0 .58 3.6 1 1 0 0 1-.25 1z" />
-                            </svg>
-                        </button>
+                        <div class="track-avatar<%= AvatarClass %>" style="<%= AvatarStyle %>"><span class="pf-initials"><%: AvatarInitials %></span></div>
+                        <div class="track-partner-name"><asp:Literal ID="litCustomerName" runat="server" /></div>
                     </div>
+                    <p class="track-item"><asp:Literal ID="litDeliveryAddress" runat="server" /></p>
+                    <p class="track-item"><asp:Literal ID="litCustomerPhone" runat="server" /></p>
                 </div>
 
                 <div class="track-card">
                     <div class="track-card-title">Order Summary</div>
 
-                    <div class="track-item">
-                        <span>Fresh Farm Tomatoes (1kg)</span>
-                        <span class="track-item-amount">&#8377;45</span>
-                    </div>
-                    <div class="track-item">
-                        <span>Organic Spinach (500g)</span>
-                        <span class="track-item-amount">&#8377;30</span>
-                    </div>
-                    <div class="track-item">
-                        <span>Local Potatoes (2kg)</span>
-                        <span class="track-item-amount">&#8377;60</span>
-                    </div>
+                    <asp:Repeater ID="rptItems" runat="server">
+                        <ItemTemplate>
+                            <div class="track-item">
+                                <span><%# Server.HtmlEncode(Eval("ProductName").ToString()) %> (<%# Eval("Quantity") %> <%# Server.HtmlEncode(Eval("Unit").ToString()) %>)</span>
+                                <span class="track-item-amount">&#8377;<%# Eval("Total", "{0:0.##}") %></span>
+                            </div>
+                        </ItemTemplate>
+                    </asp:Repeater>
 
                     <div class="track-divider"></div>
 
                     <div class="track-foot">
-                        <span class="track-count">Total Items: 3</span>
-                        <span class="track-total">&#8377;135</span>
+                        <span class="track-count">Total Items: <asp:Literal ID="litItemCount" runat="server" /></span>
+                        <span class="track-total">&#8377;<asp:Literal ID="litTotal" runat="server" /></span>
                     </div>
                 </div>
 

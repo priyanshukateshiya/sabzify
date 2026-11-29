@@ -361,3 +361,16 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+
+# Local secrets. Web.config's appSettings file= attribute points at
+# App_Data\smtp.local.config for the real SMTP username/password, so that file
+# must never be committed. The password-reset code log written by a debug build
+# lives here too.
+*.local.config
+sabzify/App_Data/
+App_Data/
+
+# ASP.NET shadow-copy and temporary compile output that IIS Express drops in the
+# repository root. No secrets were found in it, but it is ~200 build artifacts
+# that a `git add -A` would otherwise sweep into a commit.
+_program files_git/

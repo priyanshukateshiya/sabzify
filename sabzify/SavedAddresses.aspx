@@ -1,4 +1,5 @@
-﻿<%@ Page Title="Saved Addresses" Language="C#" MasterPageFile="~/Site.Master" AutoEventWireup="true" CodeBehind="SavedAddresses.aspx.cs" Inherits="sabzify.SavedAddresses" UnobtrusiveValidationMode="None" ResponseEncoding="utf-8" %>
+<%@ Page Title="Saved Addresses" Language="C#" MasterPageFile="~/Site.Master" AutoEventWireup="true" CodeBehind="SavedAddresses.aspx.cs" Inherits="sabzify.SavedAddresses" UnobtrusiveValidationMode="None" ResponseEncoding="utf-8" %>
+<%@ Register Src="~/AccountSidebar.ascx" TagPrefix="uc" TagName="AccountSidebar" %>
 
 <asp:Content ID="SavedAddressesContent" ContentPlaceHolderID="MainContent" runat="server">
 
@@ -361,6 +362,27 @@
         }
 
         /* Empty state -------------------------------------------------------- */
+        /* Server-side result of a delete or a default change. */
+        .acct-page .sa-message {
+            display: block;
+            margin: 0 0 14px;
+            padding: 10px 12px;
+            border-radius: 8px;
+            font-size: 13px;
+        }
+
+        .acct-page .sa-message--ok {
+            background: #E8F5E9;
+            border: 1px solid #C8E6C9;
+            color: #2E7D32;
+        }
+
+        .acct-page .sa-message--err {
+            background: #FFEBEE;
+            border: 1px solid #FFCDD2;
+            color: #C62828;
+        }
+
         .acct-page .sa-empty {
             display: none;
             padding: 48px 24px;
@@ -440,67 +462,7 @@
 
         <div class="pf-cols">
 
-            <div class="pf-side">
-
-                <div class="pf-card pf-user">
-                    <div class="pf-avatar"></div>
-                    <div>
-                        <div class="pf-user-name">Pratik Nakum</div>
-                        <div class="pf-user-place">
-                            <svg viewBox="0 0 24 24" aria-hidden="true">
-                                <path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z" />
-                            </svg>
-                            Rajkot, Gujarat
-                        </div>
-                    </div>
-                </div>
-
-                <div class="pf-card pf-nav">
-                    <div class="pf-nav-heading">My Account</div>
-                    <div class="pf-nav-list">
-                        <a class="pf-nav-item" href="Profile.aspx">
-                            <svg viewBox="0 0 24 24" aria-hidden="true">
-                                <path d="M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10zm0 2c-4.4 0-8 2.2-8 5v1h16v-1c0-2.8-3.6-5-8-5z" />
-                            </svg>
-                            Profile Information
-                        </a>
-                        <a class="pf-nav-item" href="MyOrders.aspx">
-                            <svg viewBox="0 0 24 24" aria-hidden="true">
-                                <path d="M4 4h16v3H4zm1 5h14v11H5zm3 3v1.6h8V12zm0 4v1.6h5V16z" />
-                            </svg>
-                            My Orders
-                        </a>
-                        <a class="pf-nav-item" href="Wishlist.aspx">
-                            <svg viewBox="0 0 24 24" aria-hidden="true">
-                                <path d="M12 20.5 4.2 13a4.8 4.8 0 0 1 0-6.8 4.8 4.8 0 0 1 6.8 0l1 1 1-1a4.8 4.8 0 0 1 6.8 0 4.8 4.8 0 0 1 0 6.8z" />
-                            </svg>
-                            Wishlist
-                        </a>
-                        <a class="pf-nav-item is-active" href="SavedAddresses.aspx">
-                            <svg viewBox="0 0 24 24" aria-hidden="true">
-                                <path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z" />
-                            </svg>
-                            Saved Addresses
-                        </a>
-                        <a class="pf-nav-item" href="PaymentMethods.aspx">
-                            <svg viewBox="0 0 24 24" aria-hidden="true">
-                                <path d="M3 5h18a1 1 0 0 1 1 1v3H2V6a1 1 0 0 1 1-1zM2 11h20v7a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1v-7zm3 4v2h5v-2H5z" />
-                            </svg>
-                            Payment Methods
-                        </a>
-                    </div>
-
-                    <div class="pf-nav-divider"></div>
-
-                    <a class="pf-nav-item pf-nav-item--logout" href="Login.aspx">
-                        <svg viewBox="0 0 24 24" aria-hidden="true">
-                            <path d="M10 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h5v-2H5V5h5zm6.6 4L15.2 8.4 17.8 11H9v2h8.8l-2.6 2.6L16.6 17 21.6 12z" />
-                        </svg>
-                        Logout
-                    </a>
-                </div>
-
-            </div>
+            <uc:AccountSidebar runat="server" ID="acctSidebar" ActivePage="Addresses" />
 
             <div class="pf-main">
                 <div class="pf-card sa-content">
@@ -515,57 +477,53 @@
                         </a>
                     </div>
 
-                    <div class="sa-grid" id="saGrid">
+                    <div class="sa-grid" id="saGrid" runat="server" clientidmode="Static">
 
-                        <div class="sa-card" id="saHome">
-                            <div class="sa-card-top">
-                                <span class="sa-type">
-                                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                                        <path d="M12 3 3 10.5V21h6v-6h6v6h6V10.5z" />
-                                    </svg>
-                                    Home
-                                </span>
-                                <span class="sa-pill">Default</span>
-                            </div>
-                            <div class="sa-name">Pratik Nakum</div>
-                            <div class="sa-lines">Near Sanskar Park Society<br />Rajkot - 360001</div>
-                            <div class="sa-foot">
-                                <button type="button" class="sa-link sa-edit">Edit</button>
-                                <button type="button" class="sa-link sa-delete">Delete</button>
-                            </div>
-                            <div class="sa-confirm">
-                                <span class="sa-confirm-text">Delete this address?</span>
-                                <button type="button" class="sa-yes">Yes</button>
-                                <button type="button" class="sa-no">No</button>
-                            </div>
-                        </div>
-
-                        <div class="sa-card" id="saOffice">
-                            <div class="sa-card-top">
-                                <span class="sa-type">
-                                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                                        <path d="M9 3h6a1 1 0 0 1 1 1v2h4a1 1 0 0 1 1 1v13H3V7a1 1 0 0 1 1-1h4V4a1 1 0 0 1 1-1zm1 2v1h4V5z" />
-                                    </svg>
-                                    Office
-                                </span>
-                            </div>
-                            <div class="sa-name">Pratik Nakum</div>
-                            <div class="sa-lines">IT Park, Kalawad Road<br />Rajkot - 360005</div>
-                            <div class="sa-foot">
-                                <button type="button" class="sa-link sa-edit">Edit</button>
-                                <button type="button" class="sa-link sa-delete">Delete</button>
-                                <button type="button" class="sa-link sa-default">Set as Default</button>
-                            </div>
-                            <div class="sa-confirm">
-                                <span class="sa-confirm-text">Delete this address?</span>
-                                <button type="button" class="sa-yes">Yes</button>
-                                <button type="button" class="sa-no">No</button>
-                            </div>
-                        </div>
+                        <%-- Two hardcoded cards - a "Home" at Sanskar Park and an
+                             "Office" at Kalawad Road - rendered for every customer,
+                             because AddAddress.aspx validated eleven fields and then
+                             discarded all of them. They come from dbo.Addresses now. --%>
+                        <asp:Repeater ID="rptAddresses" runat="server" OnItemCommand="rptAddresses_ItemCommand">
+                            <ItemTemplate>
+                                <div class="sa-card">
+                                    <div class="sa-card-top">
+                                        <span class="sa-type">
+                                            <%# AddressTypeIcon(Eval("AddressType")) %>
+                                            <%# Server.HtmlEncode(Eval("AddressType").ToString()) %>
+                                        </span>
+                                        <%# (bool)Eval("IsDefault") ? "<span class=\"sa-pill\">Default</span>" : "" %>
+                                    </div>
+                                    <div class="sa-name"><%# Server.HtmlEncode(Eval("FullName").ToString()) %></div>
+                                    <div class="sa-lines"><%# Server.HtmlEncode(Eval("SingleLine").ToString()) %></div>
+                                    <div class="sa-foot">
+                                        <%-- Edit and Delete were type="button" with a script that
+                                             only hid the card. They post back now. --%>
+                                        <asp:HyperLink runat="server" CssClass="sa-link sa-edit"
+                                            NavigateUrl='<%# "AddAddress.aspx?id=" + Eval("AddressId") %>'
+                                            Text="Edit" />
+                                        <asp:LinkButton runat="server" CssClass="sa-link sa-delete"
+                                            CommandName="DeleteAddress"
+                                            CommandArgument='<%# Eval("AddressId") %>'
+                                            CausesValidation="false"
+                                            OnClientClick="return confirm('Delete this address?');"
+                                            Text="Delete" />
+                                        <asp:LinkButton runat="server" CssClass="sa-link sa-default"
+                                            CommandName="SetDefault"
+                                            CommandArgument='<%# Eval("AddressId") %>'
+                                            CausesValidation="false"
+                                            Visible='<%# !(bool)Eval("IsDefault") %>'
+                                            Text="Set as Default" />
+                                    </div>
+                                </div>
+                            </ItemTemplate>
+                        </asp:Repeater>
 
                     </div>
 
-                    <div class="sa-empty" id="saEmpty">
+                    <asp:Label ID="lblAddressMessage" runat="server" Visible="false" EnableViewState="false"
+                        CssClass="sa-message" role="status" />
+
+                    <div class="sa-empty" id="saEmpty" runat="server" clientidmode="Static">
                         <svg viewBox="0 0 24 24" aria-hidden="true">
                             <path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7z" />
                             <circle cx="12" cy="9" r="2.5" />
@@ -586,66 +544,11 @@
 
     </div>
 
-    <%-- UI-only behaviour: the inline delete confirmation, moving the Default
-         pill and the Edit link. No validation here, and every control is
-         type="button" or a link, so nothing posts back. --%>
-    <script type="text/javascript">
-        (function () {
-            var grid = document.getElementById('saGrid');
-            var empty = document.getElementById('saEmpty');
-            if (!grid) { return; }
-
-            function refreshEmpty() {
-                var left = grid.querySelectorAll('.sa-card').length;
-                empty.className = left ? 'sa-empty' : 'sa-empty is-shown';
-                grid.style.display = left ? '' : 'none';
-            }
-
-            grid.addEventListener('click', function (e) {
-                var btn = e.target.closest ? e.target.closest('button') : null;
-                if (!btn) { return; }
-                var card = btn.closest('.sa-card');
-                if (!card) { return; }
-                var cls = btn.className;
-
-                if (cls.indexOf('sa-delete') > -1) {
-                    card.className = 'sa-card is-confirming';
-                    card.querySelector('.sa-confirm').className = 'sa-confirm is-shown';
-                } else if (cls.indexOf('sa-no') > -1) {
-                    card.className = 'sa-card';
-                    card.querySelector('.sa-confirm').className = 'sa-confirm';
-                } else if (cls.indexOf('sa-yes') > -1) {
-                    card.className = 'sa-card is-leaving';
-                    setTimeout(function () {
-                        if (card.parentNode) { card.parentNode.removeChild(card); }
-                        refreshEmpty();
-                    }, 250);
-                } else if (cls.indexOf('sa-default') > -1) {
-                    // Move the pill to this card and give the other one the
-                    // "Set as Default" button instead.
-                    var cards = grid.querySelectorAll('.sa-card');
-                    for (var i = 0; i < cards.length; i++) {
-                        var pill = cards[i].querySelector('.sa-pill');
-                        if (pill) { pill.parentNode.removeChild(pill); }
-                        var setBtn = cards[i].querySelector('.sa-default');
-                        if (cards[i] !== card && !setBtn) {
-                            var b = document.createElement('button');
-                            b.type = 'button';
-                            b.className = 'sa-link sa-default';
-                            b.appendChild(document.createTextNode('Set as Default'));
-                            cards[i].querySelector('.sa-foot').appendChild(b);
-                        }
-                    }
-                    var span = document.createElement('span');
-                    span.className = 'sa-pill';
-                    span.appendChild(document.createTextNode('Default'));
-                    card.querySelector('.sa-card-top').appendChild(span);
-                    btn.parentNode.removeChild(btn);
-                } else if (cls.indexOf('sa-edit') > -1) {
-                    window.location.href = 'AddAddress.aspx';
-                }
-            });
-        })();
-    </script>
+    <%-- The script that lived here faked all three actions: Delete hid the card,
+         "Set as Default" moved the pill between cards, and Edit did nothing - a
+         reload restored the same two hardcoded cards. All three are postbacks now
+         (dbo.Addresses soft-delete, the one-default-per-user switch, and a real
+         edit form), so there is no client-side state left to manage, and the
+         empty panel is decided by the server. --%>
 
 </asp:Content>
