@@ -23,6 +23,7 @@
 
         <div class="cat-grid">
 
+<<<<<<< Updated upstream
             <a class="cat-card" href="Vegetables.aspx">
                 <span class="cat-icon">
                     <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -58,6 +59,53 @@
                 </span>
                 <span class="cat-name">Seasonal</span>
             </a>
+=======
+            <%-- These were four hardcoded cards, and by the time they were read
+                 against dbo.Categories two of the four no longer worked:
+
+                   - "Leafy Greens" links to ?cat=Leafy%20Greens, but that
+                     category is Inactive, so Vegetables.aspx renders no filter
+                     box for it and the deep link silently matches nothing - the
+                     card looks like a filter and quietly shows the whole
+                     catalogue instead;
+                   - "Seasonal" names a category that has never existed in the
+                     table at all, so it does the same;
+                   - "Marrows", which IS active and does have products, had no
+                     card, so there was no way to reach it from the home page.
+
+                 This is the same drift the Vegetables filter list already had
+                 fixed. The cards come from dbo.Categories now - through
+                 CategoryCache, since this list is read on every render and
+                 changes twice a year - so a category added, renamed or retired
+                 in the admin screens is reflected here without an edit to this
+                 page. --%>
+            <asp:Repeater ID="rptCategories" runat="server">
+                <ItemTemplate>
+                    <a class="cat-card" href="<%# CategoryUrl(Eval("Name")) %>">
+                        <span class="cat-icon">
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="<%# CategoryIconPath(Eval("Name")) %>" />
+                            </svg>
+                        </span>
+                        <span class="cat-name"><%# Server.HtmlEncode(Convert.ToString(Eval("Name"))) %></span>
+                    </a>
+                </ItemTemplate>
+            </asp:Repeater>
+
+            <%-- An unreachable database, or a catalogue with every category
+                 retired, would otherwise render an empty strip under a heading
+                 that promises categories. --%>
+            <asp:PlaceHolder ID="phNoCategories" runat="server" Visible="false">
+                <a class="cat-card" href="Vegetables.aspx">
+                    <span class="cat-icon">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M20 3C10 3 4 8 4 15c0 2.2.7 4.1 1.9 5.5L4 22.4 5.4 21l1.9-1.9C8.7 20.3 10.6 21 12.8 21 19.8 21 21 12 20 3zm-8.3 13.6c-.9 0-1.7-.2-2.4-.6 2.6-3.6 6-6.2 9.6-7.6-1.2 4.9-3.6 8.2-7.2 8.2z" />
+                        </svg>
+                    </span>
+                    <span class="cat-name">All Vegetables</span>
+                </a>
+            </asp:PlaceHolder>
+>>>>>>> Stashed changes
 
         </div>
     </section>
@@ -70,6 +118,7 @@
 
         <div class="prod-grid">
 
+<<<<<<< Updated upstream
             <article class="prod-card" onclick="openProduct(1)" style="cursor: pointer;">
                 <div class="prod-media">
                     <img class="product-img" src="Content/Images/tomato.png" alt="Fresh Tomato" />
@@ -143,6 +192,37 @@
                     <button type="button" class="btn btn-leaf prod-btn" onclick="handleAddToCart(event, 7)">Add to Cart</button>
                 </div>
             </article>
+=======
+            <%-- These were five hardcoded cards whose names, prices and badges
+                 had already drifted from the catalogue: "Fresh Tomato" at Rs 35/45
+                 against the real "Local Tomato" at 35/42, and a "20% OFF" badge on
+                 a product discounted 15%. They are the five most popular active
+                 products from dbo.Products now, so the home page cannot contradict
+                 the catalogue again. --%>
+            <asp:Repeater ID="rptFeatured" runat="server">
+                <ItemTemplate>
+                    <article class="prod-card" onclick="openProduct(<%# Eval("Id") %>)" style="cursor: pointer;">
+                        <div class="prod-media">
+                            <img class="product-img" src="<%# ResolveUrl("~/" + Eval("ImageUrl")) %>" alt="<%# Server.HtmlEncode(Eval("Name").ToString()) %>" />
+                            <%# BadgeMarkup(Container.DataItem) %>
+                        </div>
+                        <div class="prod-body">
+                            <h3 class="prod-name"><%# Server.HtmlEncode(Eval("Name").ToString()) %></h3>
+                            <p class="prod-unit"><%# UnitLabel(Eval("Unit")) %></p>
+                            <p class="prod-price">
+                                <span class="price-now">&#8377;<%# Eval("Price", "{0:0.##}") %></span>
+                                <%# OldPriceMarkup(Eval("OldPrice")) %>
+                            </p>
+                            <button type="button" class="btn btn-leaf prod-btn" onclick="handleAddToCart(event, <%# Eval("Id") %>)">Add to Cart</button>
+                        </div>
+                    </article>
+                </ItemTemplate>
+            </asp:Repeater>
+
+            <asp:PlaceHolder ID="phNoProducts" runat="server" Visible="false">
+                <p class="prod-empty">No products are available right now. Please check back soon.</p>
+            </asp:PlaceHolder>
+>>>>>>> Stashed changes
 
         </div>
     </section>

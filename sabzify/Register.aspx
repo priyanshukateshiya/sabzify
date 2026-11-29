@@ -99,6 +99,15 @@
                     CssClass="field-error"
                     SetFocusOnError="true"
                     ValidationGroup="Register" />
+                <%-- Asks dbo.Users whether the address is free. Server-side only:
+                     there is nothing the browser could check this against. --%>
+                <asp:CustomValidator ID="cvEmailAvailable" runat="server"
+                    ControlToValidate="txtEmail"
+                    OnServerValidate="cvEmailAvailable_ServerValidate"
+                    ErrorMessage="An account with this email already exists"
+                    Display="Dynamic"
+                    CssClass="field-error"
+                    ValidationGroup="Register" />
             </div>
 
             <%-- Row 3: Password | Confirm Password --%>

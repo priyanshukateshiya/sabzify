@@ -613,6 +613,13 @@
                         Display="Dynamic"
                         CssClass="qty-error"
                         SetFocusOnError="true" />
+                    <%-- Carries the reason a save was refused by the database: sold
+                         out since the page rendered, or already at the per-line cap. --%>
+                    <asp:CustomValidator ID="cvCart" runat="server"
+                        ValidationGroup="Product"
+                        Display="Dynamic"
+                        CssClass="qty-error"
+                        EnableClientScript="false" />
                 </div>
 
                 <div class="pd-benefits">
@@ -637,47 +644,33 @@
         <section class="pd-pairs">
             <h2 class="pd-pairs-title">Pairs Well With</h2>
 
+            <%-- Four hardcoded cards - Fresh Green Chilli, Coriander, Red Onion
+                 and Ginger - at prices that matched no catalogue row (Red Onion is
+                 Rs 30/KG, not Rs 45/1kg), with "+" buttons that did nothing. Other
+                 active products from the same category now, and the button adds a
+                 real dbo.CartItems row. --%>
             <div class="pd-pairs-grid">
 
-                <article class="pair-card">
-                    <div class="pair-media"><img src="Content/Images/chilli.jpg" alt="Fresh Green Chilli" /></div>
-                    <h3 class="pair-name">Fresh Green Chilli</h3>
-                    <p class="pair-unit">250g</p>
-                    <div class="pair-row">
-                        <span class="pair-price">&#8377;20</span>
-                        <button type="button" class="pair-add" aria-label="Add Fresh Green Chilli">+</button>
-                    </div>
-                </article>
-
-                <article class="pair-card">
-                    <div class="pair-media"><img src="Content/Images/coriander.jpg" alt="Fresh Coriander Leaves" /></div>
-                    <h3 class="pair-name">Fresh Coriander Leaves</h3>
-                    <p class="pair-unit">1 bunch</p>
-                    <div class="pair-row">
-                        <span class="pair-price">&#8377;15</span>
-                        <button type="button" class="pair-add" aria-label="Add Fresh Coriander Leaves">+</button>
-                    </div>
-                </article>
-
-                <article class="pair-card">
-                    <div class="pair-media"><img src="Content/Images/onion.png" alt="Red Onion" /></div>
-                    <h3 class="pair-name">Red Onion</h3>
-                    <p class="pair-unit">1kg</p>
-                    <div class="pair-row">
-                        <span class="pair-price">&#8377;45</span>
-                        <button type="button" class="pair-add" aria-label="Add Red Onion">+</button>
-                    </div>
-                </article>
-
-                <article class="pair-card">
-                    <div class="pair-media"><img src="Content/Images/ginger.jpg" alt="Fresh Ginger" /></div>
-                    <h3 class="pair-name">Fresh Ginger</h3>
-                    <p class="pair-unit">250g</p>
-                    <div class="pair-row">
-                        <span class="pair-price">&#8377;30</span>
-                        <button type="button" class="pair-add" aria-label="Add Fresh Ginger">+</button>
-                    </div>
-                </article>
+                <asp:Repeater ID="rptPairs" runat="server" OnItemCommand="rptPairs_ItemCommand">
+                    <ItemTemplate>
+                        <article class="pair-card">
+                            <div class="pair-media">
+                                <img src='<%# ResolveUrl("~/" + Eval("ImageUrl")) %>' alt='<%# Server.HtmlEncode(Eval("Name").ToString()) %>' />
+                            </div>
+                            <h3 class="pair-name"><%# Server.HtmlEncode(Eval("Name").ToString()) %></h3>
+                            <p class="pair-unit"><%# Server.HtmlEncode(Eval("Unit").ToString()) %></p>
+                            <div class="pair-row">
+                                <span class="pair-price">&#8377;<%# Eval("Price", "{0:0.##}") %></span>
+                                <asp:LinkButton runat="server" CssClass="pair-add"
+                                    CommandName="AddPair"
+                                    CommandArgument='<%# Eval("Id") %>'
+                                    CausesValidation="false"
+                                    ToolTip='<%# "Add " + Eval("Name") %>'
+                                    Text="+" />
+                            </div>
+                        </article>
+                    </ItemTemplate>
+                </asp:Repeater>
 
             </div>
         </section>

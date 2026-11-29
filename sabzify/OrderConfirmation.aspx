@@ -1,4 +1,4 @@
-﻿<%@ Page Title="Order Confirmation" Language="C#" MasterPageFile="~/Site.Master" AutoEventWireup="true" CodeBehind="OrderConfirmation.aspx.cs" Inherits="sabzify.OrderConfirmation" UnobtrusiveValidationMode="None" ResponseEncoding="utf-8" %>
+<%@ Page Title="Order Confirmation" Language="C#" MasterPageFile="~/Site.Master" AutoEventWireup="true" CodeBehind="OrderConfirmation.aspx.cs" Inherits="sabzify.OrderConfirmation" UnobtrusiveValidationMode="None" ResponseEncoding="utf-8" %>
 
 <asp:Content ID="OrderConfirmationContent" ContentPlaceHolderID="MainContent" runat="server">
 
@@ -210,7 +210,7 @@
                         </svg>
                         <span class="oc-label">Order Number</span>
                     </div>
-                    <div class="oc-value">OR62051</div>
+                    <div class="oc-value"><asp:Literal ID="litOrderNumber" runat="server" /></div>
                 </div>
 
                 <div class="oc-card">
@@ -220,7 +220,7 @@
                         </svg>
                         <span class="oc-label">Payment Method</span>
                     </div>
-                    <div class="oc-value">UPI</div>
+                    <div class="oc-value"><asp:Literal ID="litPaymentMethod" runat="server" /></div>
                 </div>
 
             </div>
@@ -234,8 +234,8 @@
                         </svg>
                         <span class="oc-label">Delivery Address</span>
                     </div>
-                    <div class="oc-value">Rajkot, Gujarat</div>
-                    <div class="oc-note">Expected delivery today by 5:00 PM</div>
+                    <div class="oc-value"><asp:Literal ID="litDeliveryAddress" runat="server" /></div>
+                    <div class="oc-note"><asp:Literal ID="litDeliveryNote" runat="server" /></div>
                 </div>
 
                 <div class="oc-card oc-card-total">
@@ -245,7 +245,7 @@
                         </svg>
                         <span class="oc-label">Total Amount</span>
                     </div>
-                    <div class="oc-total-amount">&#8377;850.00</div>
+                    <div class="oc-total-amount">&#8377;<asp:Literal ID="litTotalAmount" runat="server" /></div>
                 </div>
 
             </div>
@@ -253,12 +253,13 @@
         </div>
 
         <%-- No form fields on this page, so no validators are needed. The button
-             skips validation and has no handler yet; a tracking page comes later. --%>
+             now carries the order number through to the tracking page, which used
+             to open with no idea which order it was tracking. --%>
         <asp:Button ID="btnTrackOrder" runat="server"
             Text="Track Order &#8594;"
             CssClass="oc-track"
             CausesValidation="false"
-            PostBackUrl="~/TrackOrder.aspx" />
+            OnClick="btnTrackOrder_Click" />
 
     </div>
 

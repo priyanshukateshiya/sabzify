@@ -544,7 +544,11 @@
         }
     </style>
 
-    <div class="cart-page" id="cartPage">
+    <%-- runat="server" so the empty state is decided by the database on the
+         first render, not only by the script after a shopper removes the last
+         row. ClientIDMode="Static" keeps the id "cartPage" that the stylesheet
+         and the script below both rely on. --%>
+    <div class="cart-page" id="cartPage" runat="server" clientidmode="Static">
 
         <%-- ================= Page header ================= --%>
         <div class="cart-head">
@@ -560,64 +564,68 @@
 
         <div class="cart-layout">
 
-            <%-- ================= Items ================= --%>
+            <%-- ================= Items =================
+                 Three hardcoded <article> rows until now - "Fresh Organic Carrot",
+                 "Premium Broccoli" and an out-of-stock "Tomatoes" - shown to every
+                 visitor whatever they had added, because nothing was ever saved.
+                 They come from dbo.CartItems joined to the live catalogue now, so
+                 the price and the stock state are the current ones.             --%>
             <div class="cart-items" id="cartItems">
 
-                <article class="cart-item" data-price="40">
-                    <div class="item-thumb"><img src="Content/Images/carrot.png" alt="Fresh Organic Carrot" /></div>
-                    <h3 class="item-name">Fresh Organic Carrot</h3>
-                    <p class="item-unit">500g</p>
-                    <p class="item-price">&#8377;40</p>
-                    <div class="qty-pill">
-                        <button type="button" class="qty-btn" data-step="-1" aria-label="Decrease quantity">&#8722;</button>
-                        <asp:TextBox ID="txtQtyCarrot" runat="server" Text="2" MaxLength="2" CssClass="qty-input" aria-label="Carrot quantity" />
-                        <button type="button" class="qty-btn" data-step="1" aria-label="Increase quantity">+</button>
-                        <asp:RequiredFieldValidator ID="rfvQtyCarrot" runat="server" ControlToValidate="txtQtyCarrot" Text="Enter quantity" ErrorMessage="" ValidationGroup="Cart" Display="Dynamic" CssClass="qty-error" SetFocusOnError="true" />
-                        <asp:RangeValidator ID="rvQtyCarrot" runat="server" ControlToValidate="txtQtyCarrot" Type="Integer" MinimumValue="1" MaximumValue="10" Text="Quantity must be 1&#8211;10" ErrorMessage="" ValidationGroup="Cart" Display="Dynamic" CssClass="qty-error" SetFocusOnError="true" />
-                    </div>
-                    <div class="item-side">
-                        <button type="button" class="item-remove" aria-label="Remove Fresh Organic Carrot">
-                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l1 2h4v2H4V5h4l1-2zM6 9h12l-1 12H7L6 9zm4 2v8h1.5v-8H10zm2.5 0v8H14v-8h-1.5z" /></svg>
-                        </button>
-                        <span class="item-sub-label">Subtotal</span>
-                        <span class="item-sub">&#8377;80</span>
-                    </div>
-                </article>
+                <asp:Repeater ID="rptCart" runat="server" OnItemCommand="rptCart_ItemCommand">
+                    <ItemTemplate>
+                        <article class="cart-item <%# ((CartLine)Container.DataItem).IsAvailable ? "" : "is-out" %>"
+                                 data-price="<%# Eval("Price", "{0:0.##}") %>">
+                            <%# UnavailableBadge(Container.DataItem) %>
+                            <div class="item-thumb">
+                                <img src="<%# ResolveUrl("~/" + Eval("ImageUrl")) %>" alt="<%# Server.HtmlEncode(Eval("ProductName").ToString()) %>" />
+                            </div>
+                            <h3 class="item-name"><%# Server.HtmlEncode(Eval("ProductName").ToString()) %></h3>
+                            <p class="item-unit"><%# Server.HtmlEncode(Eval("Unit").ToString()) %></p>
+                            <p class="item-price">
+                                &#8377;<%# Eval("Price", "{0:0.##}") %>
+                                <%# OldPriceMarkup(Eval("OldPrice")) %>
+                            </p>
 
-                <article class="cart-item" data-price="120">
-                    <div class="item-thumb"><img src="Content/Images/broccoli.jpg" alt="Premium Broccoli" /></div>
-                    <h3 class="item-name">Premium Broccoli</h3>
-                    <span class="item-badge">10% OFF</span>
-                    <p class="item-unit">1 kg</p>
-                    <p class="item-price">&#8377;120 <span class="item-old">&#8377;135</span></p>
-                    <div class="qty-pill">
-                        <button type="button" class="qty-btn" data-step="-1" aria-label="Decrease quantity">&#8722;</button>
-                        <asp:TextBox ID="txtQtyBroccoli" runat="server" Text="1" MaxLength="2" CssClass="qty-input" aria-label="Broccoli quantity" />
-                        <button type="button" class="qty-btn" data-step="1" aria-label="Increase quantity">+</button>
-                        <asp:RequiredFieldValidator ID="rfvQtyBroccoli" runat="server" ControlToValidate="txtQtyBroccoli" Text="Enter quantity" ErrorMessage="" ValidationGroup="Cart" Display="Dynamic" CssClass="qty-error" SetFocusOnError="true" />
-                        <asp:RangeValidator ID="rvQtyBroccoli" runat="server" ControlToValidate="txtQtyBroccoli" Type="Integer" MinimumValue="1" MaximumValue="10" Text="Quantity must be 1&#8211;10" ErrorMessage="" ValidationGroup="Cart" Display="Dynamic" CssClass="qty-error" SetFocusOnError="true" />
-                    </div>
-                    <div class="item-side">
-                        <button type="button" class="item-remove" aria-label="Remove Premium Broccoli">
-                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l1 2h4v2H4V5h4l1-2zM6 9h12l-1 12H7L6 9zm4 2v8h1.5v-8H10zm2.5 0v8H14v-8h-1.5z" /></svg>
-                        </button>
-                        <span class="item-sub-label">Subtotal</span>
-                        <span class="item-sub">&#8377;120</span>
-                    </div>
-                </article>
+                            <%-- The quantity controls disappear for a line that can no
+                                 longer be bought, exactly as the old "is-out" card did. --%>
+                            <asp:PlaceHolder runat="server" Visible='<%# ((CartLine)Container.DataItem).IsAvailable %>'>
+                                <div class="qty-pill">
+                                    <button type="button" class="qty-btn" data-step="-1" aria-label="Decrease quantity">&#8722;</button>
+                                    <asp:TextBox ID="txtQty" runat="server" MaxLength="2" CssClass="qty-input"
+                                        Text='<%# Eval("Quantity") %>'
+                                        AutoPostBack="true" OnTextChanged="Quantity_Changed"
+                                        aria-label='<%# Eval("ProductName").ToString() + " quantity" %>' />
+                                    <button type="button" class="qty-btn" data-step="1" aria-label="Increase quantity">+</button>
+                                    <asp:HiddenField ID="hfProductId" runat="server" Value='<%# Eval("ProductId") %>' />
+                                    <asp:RequiredFieldValidator ID="rfvQty" runat="server" ControlToValidate="txtQty"
+                                        Text="Enter quantity" ErrorMessage="" ValidationGroup="Cart" Display="Dynamic"
+                                        CssClass="qty-error" SetFocusOnError="true" />
+                                    <asp:RangeValidator ID="rvQty" runat="server" ControlToValidate="txtQty" Type="Integer"
+                                        MinimumValue="1" MaximumValue="10" Text="Quantity must be 1&#8211;10"
+                                        ErrorMessage="" ValidationGroup="Cart" Display="Dynamic" CssClass="qty-error"
+                                        SetFocusOnError="true" />
+                                </div>
+                            </asp:PlaceHolder>
 
-                <article class="cart-item is-out">
-                    <span class="item-out-badge">Out of Stock</span>
-                    <div class="item-thumb"><img src="Content/Images/tomato.png" alt="Tomatoes" /></div>
-                    <h3 class="item-name">Tomatoes</h3>
-                    <p class="item-unit">500g</p>
-                    <p class="item-price">&#8377;30</p>
-                    <div class="item-side">
-                        <button type="button" class="item-remove" aria-label="Remove Tomatoes">
-                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l1 2h4v2H4V5h4l1-2zM6 9h12l-1 12H7L6 9zm4 2v8h1.5v-8H10zm2.5 0v8H14v-8h-1.5z" /></svg>
-                        </button>
-                    </div>
-                </article>
+                            <div class="item-side">
+                                <%-- A real postback that deletes the row. The trash icon used
+                                     to only hide the card in the DOM. --%>
+                                <asp:LinkButton runat="server" CssClass="item-remove"
+                                    CommandName="RemoveItem"
+                                    CommandArgument='<%# Eval("ProductId") %>'
+                                    CausesValidation="false"
+                                    ToolTip='<%# "Remove " + Eval("ProductName") %>'>
+                                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l1 2h4v2H4V5h4l1-2zM6 9h12l-1 12H7L6 9zm4 2v8h1.5v-8H10zm2.5 0v8H14v-8h-1.5z" /></svg>
+                                </asp:LinkButton>
+                                <asp:PlaceHolder runat="server" Visible='<%# ((CartLine)Container.DataItem).IsAvailable %>'>
+                                    <span class="item-sub-label">Subtotal</span>
+                                    <span class="item-sub">&#8377;<%# Eval("LineTotal", "{0:0.##}") %></span>
+                                </asp:PlaceHolder>
+                            </div>
+                        </article>
+                    </ItemTemplate>
+                </asp:Repeater>
 
             </div>
 
@@ -625,20 +633,25 @@
             <aside class="cart-summary">
                 <h2 class="summary-title">Order Summary</h2>
 
+                <%-- Server-rendered from the database rows and dbo.StoreSettings.
+                     The ids are kept so the existing recalculation script can still
+                     update them as the shopper changes a quantity, but the values
+                     they start with - and the ones the order is finally written
+                     with - are the server's. --%>
                 <div class="summary-row">
-                    <span id="sumItemsLabel">Subtotal (2 items)</span>
-                    <strong id="sumSubtotal">&#8377;200</strong>
+                    <span id="sumItemsLabel"><asp:Literal ID="litItemsLabel" runat="server" /></span>
+                    <strong id="sumSubtotal">&#8377;<asp:Literal ID="litSubtotal" runat="server" /></strong>
                 </div>
                 <div class="summary-row">
                     <span>Delivery Charge</span>
-                    <strong id="sumDelivery">&#8377;20</strong>
+                    <strong id="sumDelivery">&#8377;<asp:Literal ID="litDelivery" runat="server" /></strong>
                 </div>
                 <div class="summary-row summary-row--discount">
                     <span>
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.4 11.6 12.4 2.6A2 2 0 0 0 11 2H4a2 2 0 0 0-2 2v7c0 .6.2 1.1.6 1.4l9 9a2 2 0 0 0 2.8 0l7-7a2 2 0 0 0 0-2.8zM6.5 8a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z" /></svg>
                         Discount
                     </span>
-                    <strong id="sumDiscount">-&#8377;10</strong>
+                    <strong id="sumDiscount">-&#8377;<asp:Literal ID="litDiscount" runat="server" /></strong>
                 </div>
 
                 <hr class="summary-divider" />
@@ -646,10 +659,13 @@
                 <div class="summary-total">
                     <span class="summary-total-label">Total</span>
                     <span class="summary-total-value">
-                        <span class="summary-total-amount" id="sumTotal">&#8377;210</span>
+                        <span class="summary-total-amount" id="sumTotal">&#8377;<asp:Literal ID="litTotal" runat="server" /></span>
                         <span class="summary-tax">Includes all applicable taxes</span>
                     </span>
                 </div>
+
+                <asp:Label ID="lblCartError" runat="server" Visible="false" EnableViewState="false"
+                    CssClass="summary-error" role="alert" />
 
                 <asp:ValidationSummary ID="vsCart" runat="server"
                     ValidationGroup="Cart"
@@ -658,7 +674,11 @@
                     ShowMessageBox="false"
                     CssClass="summary-error" />
 
-                <asp:Button ID="btnCheckout" runat="server" Text="Proceed to Checkout &#8594;" CssClass="checkout-btn" ValidationGroup="Cart" PostBackUrl="~/Checkout.aspx" />
+                <%-- Goes through the server now rather than cross-posting straight
+                     to Checkout.aspx, so an empty cart or a line that has gone out
+                     of stock is caught before the checkout form is shown. --%>
+                <asp:Button ID="btnCheckout" runat="server" Text="Proceed to Checkout &#8594;"
+                    CssClass="checkout-btn" ValidationGroup="Cart" OnClick="btnCheckout_Click" />
 
                 <p class="summary-secure">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1 3 5v6c0 5 3.8 9.7 9 11 5.2-1.3 9-6 9-11V5l-9-4zm-1 15-4-4 1.4-1.4L11 13.2l4.6-4.6L17 10l-6 6z" /></svg>
@@ -683,11 +703,46 @@
             // Escape sequence, never a literal symbol: the page must not depend
             // on how the .aspx file's bytes happen to be decoded.
             var RUPEE = '\u20B9';
-            var DELIVERY = 20, DISCOUNT = 10;
+
+            // Emitted from dbo.StoreSettings, not hardcoded. These used to be the
+            // literals 20 and 10, so recalc() overwrote the server's figures with
+            // them: change DeliveryCharge in StoreSettings and the cart showed the
+            // old charge while checkout still billed the new one.
+            var DELIVERY = <%= SettingsJs(SettingsRepository.DeliveryCharge) %>,
+                DISCOUNT = <%= SettingsJs(SettingsRepository.OrderDiscount) %>,
+                FREE_DELIVERY_THRESHOLD = <%= SettingsJs(SettingsRepository.FreeDeliveryThreshold) %>;
             var page = document.getElementById('cartPage');
             var list = document.getElementById('cartItems');
 
-            function rupees(n) { return (n < 0 ? '-' : '') + RUPEE + Math.abs(n); }
+            function rupees(n) {
+                var r = Math.round(Math.abs(n) * 100) / 100;
+                var s = (r % 1 === 0) ? r.toFixed(0) : r.toFixed(2);
+                return (n < 0 ? '-' : '') + RUPEE + s;
+            }
+
+            function isVisible(node) {
+                if (!node) { return false; }
+                if (node.style && node.style.display === 'none') { return false; }
+                if (node.offsetParent === null && node !== document.body) { return false; }
+                return true;
+            }
+
+            function syncValidationState() {
+                if (!list) { return; }
+                var pills = list.querySelectorAll('.qty-pill');
+                for (var i = 0; i < pills.length; i++) {
+                    var pill = pills[i];
+                    var errorNodes = pill.querySelectorAll('.qty-error');
+                    var hasError = false;
+                    for (var j = 0; j < errorNodes.length; j++) {
+                        if (isVisible(errorNodes[j])) {
+                            hasError = true;
+                            break;
+                        }
+                    }
+                    pill.classList.toggle('is-invalid', hasError);
+                }
+            }
 
             function isVisible(node) {
                 if (!node) { return false; }
@@ -718,6 +773,25 @@
                 return box ? (parseInt(box.value, 10) || 0) : 0;
             }
 
+            // Raises a real "change" event on a box we just wrote to.
+            //
+            // Assigning .value from script never raises "change", and the
+            // quantity TextBox carries AutoPostBack="true"
+            // OnTextChanged="Quantity_Changed", which ASP.NET wires to that
+            // exact event. Without this the +/- buttons updated the number and
+            // the totals on screen while the cart still held the old quantity,
+            // so the next render showed the old figures again.
+            function fireChange(box) {
+                var ev;
+                if (typeof Event === 'function') {
+                    ev = new Event('change', { bubbles: true });
+                } else {
+                    ev = document.createEvent('HTMLEvents');
+                    ev.initEvent('change', true, false);
+                }
+                box.dispatchEvent(ev);
+            }
+
             function recalc() {
                 if (!list) { return; }
                 var cards = list.querySelectorAll('.cart-item');
@@ -726,15 +800,31 @@
                 for (var i = 0; i < cards.length; i++) {
                     var card = cards[i];
                     if (card.classList.contains('is-out')) { continue; }
+<<<<<<< Updated upstream
                     var line = parseInt(card.getAttribute('data-price'), 10) * qtyOf(card);
+=======
+                    // parseFloat, not parseInt: data-price is rendered "{0:0.##}",
+                    // so parseInt turned 55.50 into 55 and under-stated the line.
+                    var line = parseFloat(card.getAttribute('data-price')) * qtyOf(card);
+>>>>>>> Stashed changes
                     var lineBox = card.querySelector('.item-sub');
                     if (lineBox) { lineBox.textContent = rupees(line); }
                     subtotal += line;
                     count++;
                 }
 
+<<<<<<< Updated upstream
                 var delivery = count ? DELIVERY : 0;
                 var discount = count ? DISCOUNT : 0;
+=======
+                // Mirrors SettingsRepository.CalculateTotals exactly, including the
+                // free-delivery threshold and the "never discount more than the
+                // order is worth" rule, so the figure shown here is the figure
+                // checkout bills.
+                var delivery = (subtotal <= 0) ? 0
+                             : ((FREE_DELIVERY_THRESHOLD > 0 && subtotal >= FREE_DELIVERY_THRESHOLD) ? 0 : DELIVERY);
+                var discount = (subtotal <= 0) ? 0 : Math.min(DISCOUNT, subtotal);
+>>>>>>> Stashed changes
                 var subtotalLabel = document.getElementById('sumItemsLabel');
                 var subtotalBox = document.getElementById('sumSubtotal');
                 var deliveryBox = document.getElementById('sumDelivery');
@@ -764,9 +854,24 @@
                             var next = (parseInt(box.value, 10) || 0) + parseInt(step.getAttribute('data-step'), 10);
                             if (next < 1) { next = 1; }
                             if (next > 10) { next = 10; }
+<<<<<<< Updated upstream
                             box.value = String(next);
                         }
                         recalc();
+=======
+
+                            // Nothing to do at the ends of the range: no change,
+                            // so no redraw and no postback.
+                            if (String(next) !== box.value) {
+                                box.value = String(next);
+                                recalc();
+                                // Persist it. Quantity_Changed writes the new
+                                // figure with CartRepository.SetQuantity; without
+                                // this the screen and the cart disagreed.
+                                fireChange(box);
+                            }
+                        }
+>>>>>>> Stashed changes
                         return;
                     }
 

@@ -255,14 +255,26 @@
                 ShowMessageBox="false"
                 CssClass="form-error" />
 
+            <%-- Server-side result of checking the code against the token table. --%>
+            <asp:Label ID="lblError" runat="server" CssClass="form-error"
+                EnableViewState="false" Visible="false" role="alert" />
+
             <asp:Button ID="btnVerify" runat="server"
                 CssClass="auth-btn"
                 Text="Verify &amp; Proceed"
                 ValidationGroup="Otp"
                 OnClick="btnVerify_Click" />
 
+            <%-- Was a <button type="button"> that only restarted a JavaScript
+                 countdown. It posts back now, and the cooldown it shows is the
+                 one the database is actually enforcing. --%>
             <p class="auth-foot">Didn't receive the code?
-                <button type="button" class="otp-resend resend-btn" id="btnResendOtp" disabled="disabled">Resend OTP (00:30)</button>
+                <asp:Button ID="btnResendCode" runat="server"
+                    CssClass="otp-resend resend-btn"
+                    Text="Resend OTP"
+                    CausesValidation="false"
+                    OnClick="btnResendCode_Click" />
+                <asp:Literal ID="litResendHint" runat="server" />
             </p>
 
         </div>
@@ -313,6 +325,7 @@
                 })(i);
             }
 
+<<<<<<< Updated upstream
             // Resend countdown: 00:30 -> 00:00, then becomes a clickable link.
             var resend = document.getElementById('btnResendOtp');
             var seconds = 30;
@@ -348,6 +361,34 @@
             });
 
             startCountdown();
+=======
+            // Resend countdown. It starts from the seconds the SERVER reports
+            // are left on PasswordResetTokens.LastSentUtc, not from a fixed 30
+            // on every load, and the button is a real postback - so this is
+            // display only and cannot grant a resend the server would refuse.
+            var resend = document.getElementById('<%= btnResendCode.ClientID %>');
+            var hint = document.getElementById('resendHint');
+            if (!resend || !hint) {
+                return;
+            }
+
+            var seconds = parseInt(hint.getAttribute('data-wait') || '0', 10);
+            if (!(seconds > 0)) {
+                return;
+            }
+
+            resend.disabled = true;
+            var timer = setInterval(function () {
+                seconds--;
+                if (seconds <= 0) {
+                    clearInterval(timer);
+                    resend.disabled = false;
+                    hint.textContent = '';
+                    return;
+                }
+                hint.textContent = '(00:' + (seconds < 10 ? '0' : '') + seconds + ')';
+            }, 1000);
+>>>>>>> Stashed changes
         })();
     </script>
 

@@ -11,7 +11,7 @@ namespace sabzify
 {
 
 
-    public partial class PaymentMethods
+    public partial class NotFound
     {
     }
 }

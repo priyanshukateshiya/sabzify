@@ -469,7 +469,11 @@
 
                         <div class="co-field">
                             <label class="co-label" for="<%= txtFullName.ClientID %>">Full Name</label>
+<<<<<<< Updated upstream
                             <asp:TextBox ID="txtFullName" runat="server" CssClass="co-input" MaxLength="100" placeholder="vivek makvana" />
+=======
+                            <asp:TextBox ID="txtFullName" runat="server" CssClass="co-input" MaxLength="100" placeholder="Full name" />
+>>>>>>> Stashed changes
                             <asp:RequiredFieldValidator ID="rfvFullName" runat="server"
                                 ControlToValidate="txtFullName"
                                 Text="Full name is required"
@@ -641,14 +645,28 @@
                         Payment Method
                     </h2>
 
-                    <div class="pay-option">
-                        <svg class="pay-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h11v9H3V6zm12 3h3.3l2.7 3v3h-6V9zM6.5 20a1.8 1.8 0 1 0 0-3.5 1.8 1.8 0 0 0 0 3.5zm11 0a1.8 1.8 0 1 0 0-3.5 1.8 1.8 0 0 0 0 3.5z" /></svg>
-                        <span class="pay-name">Cash on Delivery</span>
-                        <span class="pay-radio">
-                            <asp:RadioButton ID="rbCOD" runat="server" GroupName="Pay" Checked="true" Text="" />
-                            <label for="<%= rbCOD.ClientID %>">Cash on Delivery</label>
-                        </span>
-                    </div>
+                    <%-- The one hardcoded "Cash on Delivery" radio is now the active
+                         rows of dbo.PaymentMethods, and the chosen id is what the
+                         order is written with - it used to be ignored entirely. --%>
+                    <asp:Repeater ID="rptPaymentMethods" runat="server">
+                        <ItemTemplate>
+                            <div class="pay-option">
+                                <svg class="pay-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h11v9H3V6zm12 3h3.3l2.7 3v3h-6V9zM6.5 20a1.8 1.8 0 1 0 0-3.5 1.8 1.8 0 0 0 0 3.5zm11 0a1.8 1.8 0 1 0 0-3.5 1.8 1.8 0 0 0 0 3.5z" /></svg>
+                                <span class="pay-name"><%# Server.HtmlEncode(Eval("MethodName").ToString()) %></span>
+                                <span class="pay-radio">
+                                    <input type="radio" name="PaymentMethodId"
+                                           id="pay_<%# Eval("PaymentMethodId") %>"
+                                           value="<%# Eval("PaymentMethodId") %>"
+                                           <%# IsSelectedMethod(Eval("PaymentMethodId")) ? "checked=\"checked\"" : "" %> />
+                                    <label for="pay_<%# Eval("PaymentMethodId") %>"><%# Server.HtmlEncode(Eval("MethodName").ToString()) %></label>
+                                </span>
+                            </div>
+                        </ItemTemplate>
+                    </asp:Repeater>
+
+                    <asp:PlaceHolder ID="phNoPaymentMethods" runat="server" Visible="false">
+                        <p class="field-error">No payment method is available at the moment, so orders cannot be placed. Please try again later.</p>
+                    </asp:PlaceHolder>
                 </section>
 
             </div>
@@ -658,40 +676,46 @@
                 <div class="co-card">
                     <h2 class="co-card-title">Order Summary</h2>
 
-                    <div class="sum-item">
-                        <span class="sum-item-name">Farm Fresh Tomatoes (500g) x 2</span>
-                        <span class="sum-item-amount">&#8377;80</span>
-                    </div>
-                    <div class="sum-item">
-                        <span class="sum-item-name">Organic Spinach (1 Bunch) x 1</span>
-                        <span class="sum-item-amount">&#8377;45</span>
-                    </div>
-                    <div class="sum-item">
-                        <span class="sum-item-name">Local Potatoes (1kg) x 1</span>
-                        <span class="sum-item-amount">&#8377;60</span>
-                    </div>
+                    <%-- Three invented lines and a set of totals that did not even
+                         add up (185 + 20 - 15 = 190 was the only part that did; the
+                         three items came to 185 only by coincidence). The real cart
+                         now, priced by dbo.StoreSettings. --%>
+                    <asp:Repeater ID="rptSummary" runat="server">
+                        <ItemTemplate>
+                            <div class="sum-item">
+                                <span class="sum-item-name">
+                                    <%# Server.HtmlEncode(Eval("ProductName").ToString()) %>
+                                    (<%# Server.HtmlEncode(Eval("Unit").ToString()) %>) x <%# Eval("Quantity") %>
+                                </span>
+                                <span class="sum-item-amount">&#8377;<%# Eval("LineTotal", "{0:0.##}") %></span>
+                            </div>
+                        </ItemTemplate>
+                    </asp:Repeater>
 
                     <hr class="sum-divider" />
 
                     <div class="sum-row">
                         <span>Subtotal</span>
-                        <strong>&#8377;185.00</strong>
+                        <strong>&#8377;<asp:Literal ID="litSubtotal" runat="server" /></strong>
                     </div>
                     <div class="sum-row">
                         <span>Delivery Charge</span>
-                        <strong>&#8377;20.00</strong>
+                        <strong>&#8377;<asp:Literal ID="litDelivery" runat="server" /></strong>
                     </div>
                     <div class="sum-row sum-row--discount">
-                        <span>Discount (Promo)</span>
-                        <strong>- &#8377;15.00</strong>
+                        <span>Discount</span>
+                        <strong>- &#8377;<asp:Literal ID="litDiscount" runat="server" /></strong>
                     </div>
 
                     <hr class="sum-divider" />
 
                     <div class="sum-total">
                         <span class="sum-total-label">Total</span>
-                        <span class="sum-total-amount">&#8377;190.00</span>
+                        <span class="sum-total-amount">&#8377;<asp:Literal ID="litTotal" runat="server" /></span>
                     </div>
+
+                    <asp:Label ID="lblCheckoutError" runat="server" Visible="false" EnableViewState="false"
+                        CssClass="summary-error" role="alert" />
 
                     <asp:ValidationSummary ID="vsCheckout" runat="server"
                         ValidationGroup="Checkout"

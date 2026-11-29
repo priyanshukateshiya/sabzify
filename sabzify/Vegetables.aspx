@@ -76,6 +76,41 @@
             margin-bottom: 20px;
         }
 
+        /* Shown when the cart refuses a line - out of stock, or already at the
+           per-line maximum. A button that silently does nothing is worse. */
+        .veg-page .veg-alert {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 12px;
+            border: 1px solid #F5C6C2;
+            border-radius: 8px;
+            margin: 0 0 16px;
+            background: #FDF3F2;
+            font-size: 12px;
+            color: #A93226;
+        }
+
+        .veg-page .veg-alert svg {
+            width: 16px;
+            height: 16px;
+            flex: none;
+            fill: currentColor;
+        }
+
+        /* The grid is drawn in JavaScript, so its buttons post through this one
+           instead of being server controls themselves. Off-screen rather than
+           display:none so it stays clickable from script. */
+        .veg-page .veg-postback {
+            position: absolute;
+            left: -9999px;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            border: 0;
+            opacity: 0;
+        }
+
         .veg-page h1.veg-title {
             margin: 0 0 4px;
             font-size: 26px;
@@ -406,6 +441,7 @@
             <aside class="veg-filters">
                 <h2 class="veg-filters-title">Filters</h2>
                 <p class="veg-filters-heading">Categories</p>
+<<<<<<< Updated upstream
                 <label class="veg-check">
                     <input type="checkbox" id="chkLeafy" value="Leafy Greens" onchange="onFilterChange()" /> Leafy Greens
                 </label>
@@ -415,6 +451,23 @@
                 <label class="veg-check">
                     <input type="checkbox" id="chkMarrows" value="Marrows" onchange="onFilterChange()" /> Marrows
                 </label>
+=======
+                <%-- These were three hardcoded checkboxes: "Leafy Greens", "Root
+                     Vegetables" and "Marrows". The catalogue has four categories,
+                     so "Vegetables" - the largest of them - could not be filtered
+                     on at all. They come from dbo.Categories now, so a category
+                     the admin adds appears here by itself. --%>
+                <asp:Repeater ID="rptCategories" runat="server">
+                    <ItemTemplate>
+                        <label class="veg-check">
+                            <input type="checkbox"
+                                   value="<%# Server.HtmlEncode(Eval("Name").ToString()) %>"
+                                   onchange="onFilterChange()" />
+                            <%# Server.HtmlEncode(Eval("Name").ToString()) %>
+                        </label>
+                    </ItemTemplate>
+                </asp:Repeater>
+>>>>>>> Stashed changes
                 <label class="veg-check veg-check--gap">
                     <input type="checkbox" id="chkOrganic" value="Organic" onchange="onFilterChange()" /> Organic Only
                 </label>
@@ -436,6 +489,30 @@
                     </select>
                 </div>
 
+                <%-- The cart is dbo.CartItems, so the grid's Add to Cart and
+                     stepper buttons have to reach the server. They are drawn by
+                     JavaScript and cannot be server controls, so they fill these
+                     hidden fields and click the button below; btnCartAction_Click
+                     writes the change through CartRepository. hfGridState carries
+                     the filters, sort and page number across that postback, which
+                     would otherwise drop the shopper back to page one. --%>
+                <asp:HiddenField ID="hfCartAction" runat="server" />
+                <asp:HiddenField ID="hfCartProductId" runat="server" />
+                <asp:HiddenField ID="hfCartQuantity" runat="server" />
+                <asp:HiddenField ID="hfGridState" runat="server" />
+                <asp:Button ID="btnCartAction" runat="server" CssClass="veg-postback"
+                    Text="Update cart" OnClick="btnCartAction_Click"
+                    TabIndex="-1" aria-hidden="true" />
+
+                <asp:PlaceHolder ID="phCartMessage" runat="server" Visible="false">
+                    <div class="veg-alert" role="alert">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M12 2 1 21h22L12 2zm1 15h-2v-2h2v2zm0-4h-2V9h2v4z" />
+                        </svg>
+                        <asp:Literal ID="litCartMessage" runat="server" />
+                    </div>
+                </asp:PlaceHolder>
+
                 <%-- ================= Product grid ================= --%>
                 <div class="veg-grid" id="vegGrid">
                 </div>
@@ -454,7 +531,14 @@
         var PAGE_SIZE = 4;
         var currentPage = 1;
         var currentFiltered = [];
+<<<<<<< Updated upstream
         var cartQuantities = {};
+=======
+        // Seeded from dbo.CartItems by the code-behind, so the "in cart" state
+        // and quantity are the real cart's, not this page view's. It used to be
+        // an empty object that nothing but the current view ever wrote to.
+        var cartQuantities = <%= CartQuantitiesJson %>;
+>>>>>>> Stashed changes
 
         function escapeHtml(text) {
             if (!text) return '';
@@ -470,18 +554,40 @@
             }
         }
 
+<<<<<<< Updated upstream
+=======
+        // The cart is a database table, not a page variable. Both handlers below
+        // used to change only the cartQuantities object and re-render the card,
+        // so nothing was saved and the Cart page - which reads dbo.CartItems -
+        // had nothing to show. They post to btnCartAction_Click now, which
+        // writes through CartRepository exactly as ProductDetails and Wishlist
+        // already do.
+        function postCartAction(action, id, quantity) {
+            captureGridState();
+            document.getElementById('<%= hfCartAction.ClientID %>').value = action;
+            document.getElementById('<%= hfCartProductId.ClientID %>').value = id;
+            document.getElementById('<%= hfCartQuantity.ClientID %>').value = quantity;
+            document.getElementById('<%= btnCartAction.ClientID %>').click();
+        }
+
+>>>>>>> Stashed changes
         function handleCardAdd(e, id) {
             e.stopPropagation();
             if (!isLoggedIn) {
                 window.location.href = 'Login.aspx?ReturnUrl=' + encodeURIComponent('Vegetables.aspx');
                 return;
             }
+<<<<<<< Updated upstream
             cartQuantities[id] = 1;
             renderGrid();
+=======
+            postCartAction('add', id, 1);
+>>>>>>> Stashed changes
         }
 
         function handleStepperClick(e, id, step) {
             e.stopPropagation();
+<<<<<<< Updated upstream
             var cur = cartQuantities[id] || 1;
             var next = cur + step;
             if (next <= 0) {
@@ -490,6 +596,84 @@
                 cartQuantities[id] = next;
             }
             renderGrid();
+=======
+            if (!isLoggedIn) {
+                window.location.href = 'Login.aspx?ReturnUrl=' + encodeURIComponent('Vegetables.aspx');
+                return;
+            }
+
+            // 0 when the product is not in the cart yet, so + adds the first unit
+            // and - on a single unit takes the line back out. The repository caps
+            // the line at MaxQuantityPerLine, which is the same 10 checked here.
+            var next = (cartQuantities[id] || 0) + step;
+            if (next > 10) {
+                return;
+            }
+            postCartAction('set', id, next);
+        }
+
+        // Carries the view across the cart postback - which category boxes are
+        // ticked, the organic toggle, the sort order and the page number - so
+        // adding an item does not throw the shopper back to page one.
+        function captureGridState() {
+            var cats = [];
+            var boxes = document.querySelectorAll('.veg-filters .veg-check input[type="checkbox"]');
+            for (var i = 0; i < boxes.length; i++) {
+                if (boxes[i].checked && boxes[i].id !== 'chkOrganic') {
+                    cats.push(boxes[i].value);
+                }
+            }
+
+            var organicBox = document.getElementById('chkOrganic');
+            var sortBox = document.getElementById('ddlSort');
+            var field = document.getElementById('<%= hfGridState.ClientID %>');
+            if (!field) return;
+
+            field.value = JSON.stringify({
+                cats: cats,
+                organic: !!(organicBox && organicBox.checked),
+                sort: sortBox ? sortBox.value : '',
+                page: currentPage
+            });
+        }
+
+        // Returns false when there is nothing to restore, which is how the
+        // initialiser tells a first load from a post-cart render.
+        function restoreGridState() {
+            var field = document.getElementById('<%= hfGridState.ClientID %>');
+            if (!field || !field.value) {
+                return false;
+            }
+
+            var state;
+            try {
+                state = JSON.parse(field.value);
+            } catch (err) {
+                return false;
+            }
+            if (!state) {
+                return false;
+            }
+
+            var boxes = document.querySelectorAll('.veg-filters .veg-check input[type="checkbox"]');
+            for (var i = 0; i < boxes.length; i++) {
+                if (boxes[i].id === 'chkOrganic') continue;
+                boxes[i].checked = !!(state.cats && state.cats.indexOf(boxes[i].value) !== -1);
+            }
+
+            var organicBox = document.getElementById('chkOrganic');
+            if (organicBox) {
+                organicBox.checked = !!state.organic;
+            }
+
+            var sortBox = document.getElementById('ddlSort');
+            if (sortBox && state.sort) {
+                sortBox.value = state.sort;
+            }
+
+            currentPage = state.page > 0 ? state.page : 1;
+            return true;
+>>>>>>> Stashed changes
         }
 
         function handleInputClick(e) {
@@ -497,6 +681,7 @@
         }
 
         function getFilteredProducts() {
+<<<<<<< Updated upstream
             var leafy = document.getElementById('chkLeafy').checked;
             var root = document.getElementById('chkRoot').checked;
             var marrows = document.getElementById('chkMarrows').checked;
@@ -506,6 +691,20 @@
             if (leafy) activeCats.push('Leafy Greens');
             if (root) activeCats.push('Root Vegetables');
             if (marrows) activeCats.push('Marrows');
+=======
+            var organicOnly = document.getElementById('chkOrganic').checked;
+
+            // Reads whichever category boxes the server rendered, instead of
+            // naming three of them. Adding a category in the admin screens needs
+            // no change here.
+            var activeCats = [];
+            var boxes = document.querySelectorAll('.veg-filters .veg-check input[type="checkbox"]');
+            for (var i = 0; i < boxes.length; i++) {
+                if (boxes[i].checked && boxes[i].id !== 'chkOrganic') {
+                    activeCats.push(boxes[i].value);
+                }
+            }
+>>>>>>> Stashed changes
 
             var filtered = allProducts.filter(function (p) {
                 // If any category checkbox is checked, match them
@@ -568,7 +767,21 @@
             } else {
                 var start = (currentPage - 1) * PAGE_SIZE + 1;
                 var end = Math.min(currentPage * PAGE_SIZE, totalCount);
+<<<<<<< Updated upstream
                 lblCount.textContent = 'Showing ' + start + '–' + end + ' of ' + totalCount + ' fresh items in Rajkot';
+=======
+
+                // The separator is an EN DASH, written as the JavaScript escape \u2013
+                // rather than as a literal character. This file carries no UTF-8 BOM and
+                // Web.config declares no <globalization fileEncoding="utf-8" />, so
+                // ASP.NET reads the .aspx in the machine's ANSI codepage: the three UTF-8
+                // bytes of a literal en dash were read as three separate Windows-1252
+                // characters and re-encoded, so the page rendered "Showing 1" followed by
+                // three stray glyphs instead of "Showing 1-4". The escape keeps the real
+                // en dash in the output and leaves this file pure ASCII, which is exactly
+                // why the static markup above writes &#8211; instead of the character.
+                lblCount.textContent = 'Showing ' + start + '\u2013' + end + ' of ' + totalCount + ' fresh items in Rajkot';
+>>>>>>> Stashed changes
             }
 
             renderGrid();
@@ -688,6 +901,7 @@
 
         // Initialize on load
         (function () {
+<<<<<<< Updated upstream
             var urlParams = new URLSearchParams(window.location.search);
             var catParam = urlParams.get('cat');
             if (catParam) {
@@ -696,6 +910,36 @@
                 else if (c.indexOf('root') !== -1) document.getElementById('chkRoot').checked = true;
                 else if (c.indexOf('marrow') !== -1) document.getElementById('chkMarrows').checked = true;
                 else if (c.indexOf('organic') !== -1) document.getElementById('chkOrganic').checked = true;
+=======
+            // After a cart postback the view comes back from the hidden field.
+            // The ?cat= deep link only applies to a first, clean load.
+            if (!restoreGridState()) {
+                var urlParams = new URLSearchParams(window.location.search);
+                var catParam = urlParams.get('cat');
+                if (catParam) {
+                    var c = catParam.toLowerCase();
+
+                    // Matched on the checkbox's value, because the category boxes
+                    // come from dbo.Categories and carry no id. This used to call
+                    // getElementById('chkLeafy') and friends - ids that stopped
+                    // existing when the filters became a Repeater - so the lookup
+                    // returned null, assigning .checked threw a TypeError, and the
+                    // initialiser died before updateView(), leaving an empty grid
+                    // for any ?cat=leafy|root|marrow link.
+                    if (c.indexOf('organic') !== -1) {
+                        var organicBox = document.getElementById('chkOrganic');
+                        if (organicBox) organicBox.checked = true;
+                    } else {
+                        var boxes = document.querySelectorAll('.veg-filters .veg-check input[type="checkbox"]');
+                        for (var i = 0; i < boxes.length; i++) {
+                            if (boxes[i].id === 'chkOrganic') continue;
+                            if ((boxes[i].value || '').toLowerCase().indexOf(c) !== -1) {
+                                boxes[i].checked = true;
+                            }
+                        }
+                    }
+                }
+>>>>>>> Stashed changes
             }
 
             updateView();

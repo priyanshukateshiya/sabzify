@@ -145,6 +145,30 @@
                 padding: 28px 20px;
             }
         }
+
+        /* Matches the alert styling already used on VerifyPassword.aspx. */
+        .forgot-page .auth-alert {
+            margin-bottom: 14px;
+            padding: 10px 12px;
+            border-radius: 8px;
+            font-size: 12.5px;
+            text-align: center;
+            display: block;
+        }
+
+        .forgot-page .auth-alert--error {
+            background: #FFEBEE;
+            color: #C62828;
+            border: 1px solid #FFCDD2;
+        }
+
+        /* The reset link is emailed, so the confirmation now stays on this page
+           instead of moving the visitor to a code-entry screen. */
+        .forgot-page .auth-alert--success {
+            background: #E8F5E9;
+            color: #1F7A3A;
+            border: 1px solid #C8E6C9;
+        }
     </style>
 
     <div class="forgot-page">
@@ -162,7 +186,14 @@
             </div>
 
             <h1 class="auth-title">Forgot Password?</h1>
-            <p class="auth-subtitle">Enter your email address to receive a password reset link.</p>
+            <p class="auth-subtitle">Enter your email address and we will send you a 6-digit verification code.</p>
+
+            <%-- Only ever shows a problem the visitor can act on (mail is down,
+                 too many requests). An unregistered address is NOT reported here:
+                 it redirects exactly like a successful send, so this page cannot
+                 be used to discover which addresses have accounts. --%>
+            <asp:Label ID="lblError" runat="server" Visible="false" EnableViewState="false"
+                CssClass="auth-alert auth-alert--error" />
 
             <div class="auth-field">
                 <label class="auth-label" for="<%= txtEmail.ClientID %>">Email Address</label>
