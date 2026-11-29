@@ -106,7 +106,6 @@
   </ItemGroup>
   <ItemGroup>
     <Content Include="Contact.aspx" />
-    <Content Include="Error.aspx" />
     <Content Include="NotFound.aspx" />
     <Content Include="ForgotPassword.aspx" />
     <Content Include="VerifyPassword.aspx" />
@@ -119,7 +118,6 @@
     <Content Include="Cart.aspx" />
     <Content Include="Checkout.aspx" />
     <Content Include="OrderConfirmation.aspx" />
-    <Content Include="MyOrders.aspx" />
     <Content Include="Content\bootstrap-grid.css" />
     <Content Include="Content\bootstrap-grid.min.css" />
     <Content Include="Content\bootstrap-grid.rtl.css" />
@@ -227,13 +225,6 @@
          still resolves Db, AuthHelper, ProductRepository and the rest
          unqualified. WishlistRepository.cs and PdfInvoiceHelper.cs went the
          same way earlier, into Wishlist.aspx.cs and Bill.aspx.cs. -->
-    <Compile Include="Error.aspx.cs">
-      <DependentUpon>Error.aspx</DependentUpon>
-      <SubType>ASPXCodeBehind</SubType>
-    </Compile>
-    <Compile Include="Error.aspx.designer.cs">
-      <DependentUpon>Error.aspx</DependentUpon>
-    </Compile>
     <Compile Include="NotFound.aspx.cs">
       <DependentUpon>NotFound.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
@@ -328,13 +319,6 @@
     </Compile>
     <Compile Include="ForgotPassword.aspx.designer.cs">
       <DependentUpon>ForgotPassword.aspx</DependentUpon>
-    </Compile>
-    <Compile Include="MyOrders.aspx.cs">
-      <DependentUpon>MyOrders.aspx</DependentUpon>
-      <SubType>ASPXCodeBehind</SubType>
-    </Compile>
-    <Compile Include="MyOrders.aspx.designer.cs">
-      <DependentUpon>MyOrders.aspx</DependentUpon>
     </Compile>
     <Compile Include="OrderConfirmation.aspx.cs">
       <DependentUpon>OrderConfirmation.aspx</DependentUpon>
