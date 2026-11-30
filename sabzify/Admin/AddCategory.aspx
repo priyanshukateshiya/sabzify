@@ -364,6 +364,16 @@
                 DisplayMode="SingleParagraph" HeaderText="Please complete the highlighted fields"
                 ShowMessageBox="false" CssClass="summary-error" />
 
+            <%-- UQ_Categories_Name makes the name unique, so a duplicate has to be
+                 caught here rather than reaching the constraint. Server-side only:
+                 the browser has nothing to check it against. --%>
+            <asp:CustomValidator ID="cvCategoryName" runat="server"
+                ControlToValidate="txtCategoryName"
+                OnServerValidate="cvCategoryName_ServerValidate"
+                Text="A category with that name already exists"
+                ValidationGroup="Category" Display="Dynamic"
+                CssClass="summary-error" EnableClientScript="false" />
+
             <div class="addcat-actions">
                 <%-- UseSubmitBehavior="false" renders type="button", so pressing Enter
                      in a field submits Save, not Cancel. --%>

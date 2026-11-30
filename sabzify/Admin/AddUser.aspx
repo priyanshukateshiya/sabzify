@@ -650,9 +650,14 @@
                             ValidationExpression="^[^@\s]+@[^@\s]+\.[^@\s]+$"
                             Text="Enter a valid email" ValidationGroup="AddUser" Display="Dynamic"
                             CssClass="field-error" SetFocusOnError="true" />
-                        <%-- Server-only: raised by btnCreateUser_Click when AuthHelper.Register
-                             reports the account key is already taken. --%>
+                        <%-- Server-only: asks dbo.Users whether the address is free before
+                             the insert, and is raised again by btnCreateUser_Click if the
+                             insert loses a race to another request.
+                             ValidateEmptyText is required because email is optional on this
+                             form - with it off, a blank box would skip the check entirely and
+                             the mobile-derived address would never be tested. --%>
                         <asp:CustomValidator ID="cvDuplicateEmail" runat="server" ControlToValidate="txtEmail"
+                            OnServerValidate="cvDuplicateEmail_ServerValidate" ValidateEmptyText="true"
                             Text="An account with this email or mobile number already exists" ValidationGroup="AddUser"
                             Display="Dynamic" CssClass="field-error" EnableClientScript="false" />
                     </div>

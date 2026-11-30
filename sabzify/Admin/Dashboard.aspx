@@ -330,7 +330,7 @@
                         <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" /><polyline points="3.27 6.96 12 12.01 20.73 6.96" /><line x1="12" y1="22.08" x2="12" y2="12" />
                     </svg>
                 </div>
-                <div class="stat-value">124</div>
+                <div class="stat-value"><asp:Literal ID="litTotalProducts" runat="server" /></div>
             </div>
             <div class="dash-card">
                 <div class="stat-top">
@@ -339,7 +339,7 @@
                         <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" /><rect x="8" y="2" width="8" height="4" rx="1" ry="1" />
                     </svg>
                 </div>
-                <div class="stat-value">567</div>
+                <div class="stat-value"><asp:Literal ID="litTotalOrders" runat="server" /></div>
             </div>
             <div class="dash-card">
                 <div class="stat-top">
@@ -348,7 +348,7 @@
                         <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" />
                     </svg>
                 </div>
-                <div class="stat-value">1,240</div>
+                <div class="stat-value"><asp:Literal ID="litTotalUsers" runat="server" /></div>
             </div>
             <div class="dash-card">
                 <div class="stat-top">
@@ -357,7 +357,7 @@
                         <path d="M6 3h12M6 8h12M6 13l8.5 8M6 13h3c6.67 0 6.67-10 0-10" />
                     </svg>
                 </div>
-                <div class="stat-value is-money">&#8377;45,230</div>
+                <div class="stat-value is-money">&#8377;<asp:Literal ID="litTodaysSales" runat="server" /></div>
             </div>
         </div>
 
@@ -371,11 +371,20 @@
                         Low Stock Alerts
                     </h2>
                 </div>
+                <%-- Four invented products until now. Real low-stock rows from
+                     dbo.Products, so this alert can actually alert. --%>
                 <ul class="stock-list">
-                    <li><span class="stock-name">Fresh Spinach</span><span class="stock-qty">500 GM left</span></li>
-                    <li><span class="stock-name">Fresh Broccoli</span><span class="stock-qty">1 KG left</span></li>
-                    <li><span class="stock-name">Organic Carrots</span><span class="stock-qty">4 KG left</span></li>
-                    <li><span class="stock-name">Red Bell Peppers</span><span class="stock-qty">3 KG left</span></li>
+                    <asp:Repeater ID="rptLowStock" runat="server">
+                        <ItemTemplate>
+                            <li>
+                                <span class="stock-name"><%# Server.HtmlEncode(Eval("Name").ToString()) %></span>
+                                <span class="stock-qty"><%# Eval("StockQuantity") %> <%# Server.HtmlEncode(Eval("Unit").ToString()) %> left</span>
+                            </li>
+                        </ItemTemplate>
+                    </asp:Repeater>
+                    <asp:PlaceHolder ID="phNoLowStock" runat="server" Visible="false">
+                        <li><span class="stock-name">Nothing is running low.</span></li>
+                    </asp:PlaceHolder>
                 </ul>
             </section>
 
@@ -394,31 +403,24 @@
                                 <th scope="col" class="col-status">Status</th>
                             </tr>
                         </thead>
+                        <%-- Four invented customers and orders - Rajesh Kumar,
+                             Priya Sharma, Amit Patel, Neha Gupta - with a
+                             "Processing" status that is not even one of the five
+                             CK_Orders_Status allows. The real newest orders now. --%>
                         <tbody>
-                            <tr>
-                                <td class="order-id">#ORD-0921</td>
-                                <td>Rajesh Kumar</td>
-                                <td class="col-amount order-amount">&#8377;1,250</td>
-                                <td class="col-status"><span class="status status-delivered">Delivered</span></td>
-                            </tr>
-                            <tr>
-                                <td class="order-id">#ORD-0922</td>
-                                <td>Priya Sharma</td>
-                                <td class="col-amount order-amount">&#8377;840</td>
-                                <td class="col-status"><span class="status status-processing">Processing</span></td>
-                            </tr>
-                            <tr>
-                                <td class="order-id">#ORD-0923</td>
-                                <td>Amit Patel</td>
-                                <td class="col-amount order-amount">&#8377;2,100</td>
-                                <td class="col-status"><span class="status status-delivered">Delivered</span></td>
-                            </tr>
-                            <tr>
-                                <td class="order-id">#ORD-0924</td>
-                                <td>Neha Gupta</td>
-                                <td class="col-amount order-amount">&#8377;450</td>
-                                <td class="col-status"><span class="status status-processing">Processing</span></td>
-                            </tr>
+                            <asp:Repeater ID="rptRecentOrders" runat="server">
+                                <ItemTemplate>
+                                    <tr>
+                                        <td class="order-id">#<%# Server.HtmlEncode(Eval("OrderNumber").ToString()) %></td>
+                                        <td><%# Server.HtmlEncode(Eval("CustomerName").ToString()) %></td>
+                                        <td class="col-amount order-amount">&#8377;<%# Eval("TotalAmount", "{0:N2}") %></td>
+                                        <td class="col-status"><span class='<%# "status " + Eval("StatusCssClass") %>'><%# Server.HtmlEncode(Eval("Status").ToString()) %></span></td>
+                                    </tr>
+                                </ItemTemplate>
+                            </asp:Repeater>
+                            <asp:PlaceHolder ID="phNoRecentOrders" runat="server" Visible="false">
+                                <tr><td colspan="4" style="text-align:center; padding:18px;">No orders yet.</td></tr>
+                            </asp:PlaceHolder>
                         </tbody>
                     </table>
                 </div>

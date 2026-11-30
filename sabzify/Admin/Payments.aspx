@@ -317,6 +317,45 @@
             color: #C0392B;
         }
 
+        /* A stored status outside Pending/Completed/Refunded. CK_Payments_Status
+           makes that impossible today; this exists so such a row would read
+           "Unknown" in neutral grey rather than render unstyled or empty. */
+        .pay-page .pay-pill.is-unknown {
+            background: #ECEFF1;
+            color: #546E7A;
+        }
+
+        /* Manual COD settlement: a quiet text action beside the view icon, and
+           the banner that reports the outcome. */
+        .pay-page .pay-settle {
+            margin-left: 8px;
+            font-size: 12px;
+            font-weight: 600;
+            color: #2E7D32;
+            text-decoration: none;
+            white-space: nowrap;
+        }
+
+        .pay-page .pay-settle:hover {
+            text-decoration: underline;
+        }
+
+        .pay-page .pay-note {
+            margin: 0 0 14px;
+            padding: 10px 14px;
+            border-radius: 8px;
+            font-size: 13px;
+            border: 1px solid #C8E6C9;
+            background: #F1F8E9;
+            color: #2E7D32;
+        }
+
+        .pay-page .pay-note.is-error {
+            border-color: #F5C6CB;
+            background: #FDECEA;
+            color: #B3261E;
+        }
+
         .pay-page .pay-view {
             display: inline-flex;
             align-items: center;
@@ -434,13 +473,13 @@
             <div class="pay-stat">
                 <div class="pay-stat-body">
                     <p class="pay-stat-label">Total Revenue</p>
-                    <p class="pay-stat-value is-revenue"><span class="pay-rupee">&#8377;</span>1,24,500</p>
+                    <p class="pay-stat-value is-revenue"><span class="pay-rupee">&#8377;</span><asp:Literal ID="litRevenue" runat="server" /></p>
                     <p class="pay-stat-meta is-up">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <polyline points="22 7 13.5 15.5 8.5 10.5 2 17" />
                             <polyline points="16 7 22 7 22 13" />
                         </svg>
-                        <span>+12% from last month</span>
+                        <span><asp:Literal ID="litRevenueTrend" runat="server" /></span>
                     </p>
                 </div>
                 <span class="pay-badge is-green" aria-hidden="true">
@@ -454,13 +493,13 @@
             <div class="pay-stat">
                 <div class="pay-stat-body">
                     <p class="pay-stat-label">Successful Transactions</p>
-                    <p class="pay-stat-value">842</p>
+                    <p class="pay-stat-value"><asp:Literal ID="litCompletedCount" runat="server" /></p>
                     <p class="pay-stat-meta">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <circle cx="12" cy="12" r="10" />
                             <path d="m9 12 2 2 4-4" />
                         </svg>
-                        <span>98% success rate</span>
+                        <span><asp:Literal ID="litSuccessRate" runat="server" /></span>
                     </p>
                 </div>
                 <span class="pay-badge is-mint" aria-hidden="true">
@@ -474,7 +513,7 @@
             <div class="pay-stat">
                 <div class="pay-stat-body">
                     <p class="pay-stat-label">Pending Payments</p>
-                    <p class="pay-stat-value">14</p>
+                    <p class="pay-stat-value"><asp:Literal ID="litPendingCount" runat="server" /></p>
                     <p class="pay-stat-meta">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <circle cx="12" cy="12" r="10" />
@@ -499,6 +538,14 @@
         <div class="pay-card">
             <div class="pay-card-head">
                 <h2>Recent Transactions</h2>
+
+                <%-- Outcome of the last Settle click. Hidden until there is one. --%>
+                <asp:PlaceHolder ID="phSettleNote" runat="server" Visible="false">
+                    <p id="paySettleNote" runat="server" class="pay-note">
+                        <asp:Literal ID="litSettleNote" runat="server" />
+                    </p>
+                </asp:PlaceHolder>
+
                 <%-- DefaultButton: Enter in the search box clicks the hidden button,
                      which validates only the PaySearch group. --%>
                 <asp:Panel ID="pnlSearch" runat="server" CssClass="pay-search" DefaultButton="btnSearch">
@@ -511,8 +558,11 @@
                         ValidationExpression="^[A-Za-z0-9#\- ]{2,40}$"
                         ErrorMessage="Enter at least 2 letters, numbers or #-" ValidationGroup="PaySearch" Display="Dynamic"
                         CssClass="field-error" SetFocusOnError="true" />
+                    <%-- The button had no handler: the typed term was never read and the five
+                         rows below never changed. It filters in SQL now. --%>
                     <asp:Button ID="btnSearch" runat="server" Text="Search" ValidationGroup="PaySearch"
-                        CssClass="pay-search-submit" TabIndex="-1" aria-hidden="true" />
+                        CssClass="pay-search-submit" TabIndex="-1" aria-hidden="true"
+                        OnClick="btnSearch_Click" />
                 </asp:Panel>
             </div>
 
@@ -529,97 +579,48 @@
                             <th scope="col" class="col-action">Action</th>
                         </tr>
                     </thead>
+                    <%-- Five hardcoded rows (#TXN-9021A .. #TXN-9025E, Rahul Sharma
+                         and four other invented customers) on a page whose Page_Load
+                         was empty. Real rows from dbo.Payments, joined to the orders
+                         and methods they belong to. --%>
                     <tbody>
-                        <tr>
-                            <td class="pay-txn">#TXN-9021A</td>
-                            <td class="pay-user">Rahul Sharma</td>
-                            <td class="pay-amount">&#8377;850</td>
-                            <td>24 Oct, 10:30 AM</td>
-                            <td>
-                                <span class="pay-method">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2" /><path d="M15 18H9" /><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.62l-3.48-4.35A1 1 0 0 0 17.52 8H14" /><circle cx="17" cy="18" r="2" /><circle cx="7" cy="18" r="2" /></svg>
-                                    <span>Cash on Delivery (COD)</span>
-                                </span>
-                            </td>
-                            <td><span class="pay-pill is-completed">Completed</span></td>
-                            <td class="col-action">
-                                <button type="button" class="pay-view" aria-expanded="false" aria-label="View details for #TXN-9021A">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>
-                                </button>
-                            </td>
-                        </tr>
-                        <tr>
-                            <td class="pay-txn">#TXN-9022B</td>
-                            <td class="pay-user">Priya Patel</td>
-                            <td class="pay-amount">&#8377;1,200</td>
-                            <td>24 Oct, 11:15 AM</td>
-                            <td>
-                                <span class="pay-method">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2" /><path d="M15 18H9" /><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.62l-3.48-4.35A1 1 0 0 0 17.52 8H14" /><circle cx="17" cy="18" r="2" /><circle cx="7" cy="18" r="2" /></svg>
-                                    <span>Cash on Delivery (COD)</span>
-                                </span>
-                            </td>
-                            <td><span class="pay-pill is-pending">Pending</span></td>
-                            <td class="col-action">
-                                <button type="button" class="pay-view" aria-expanded="false" aria-label="View details for #TXN-9022B">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>
-                                </button>
-                            </td>
-                        </tr>
-                        <tr>
-                            <td class="pay-txn">#TXN-9023C</td>
-                            <td class="pay-user">Amit Kumar</td>
-                            <td class="pay-amount">&#8377;450</td>
-                            <td>24 Oct, 01:45 PM</td>
-                            <td>
-                                <span class="pay-method">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2" /><path d="M15 18H9" /><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.62l-3.48-4.35A1 1 0 0 0 17.52 8H14" /><circle cx="17" cy="18" r="2" /><circle cx="7" cy="18" r="2" /></svg>
-                                    <span>Cash on Delivery (COD)</span>
-                                </span>
-                            </td>
-                            <td><span class="pay-pill is-completed">Completed</span></td>
-                            <td class="col-action">
-                                <button type="button" class="pay-view" aria-expanded="false" aria-label="View details for #TXN-9023C">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>
-                                </button>
-                            </td>
-                        </tr>
-                        <tr>
-                            <td class="pay-txn">#TXN-9024D</td>
-                            <td class="pay-user">Neha Singh</td>
-                            <td class="pay-amount">&#8377;2,100</td>
-                            <td>24 Oct, 03:20 PM</td>
-                            <td>
-                                <span class="pay-method">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2" /><path d="M15 18H9" /><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.62l-3.48-4.35A1 1 0 0 0 17.52 8H14" /><circle cx="17" cy="18" r="2" /><circle cx="7" cy="18" r="2" /></svg>
-                                    <span>Cash on Delivery (COD)</span>
-                                </span>
-                            </td>
-                            <td><span class="pay-pill is-refunded">Refunded</span></td>
-                            <td class="col-action">
-                                <button type="button" class="pay-view" aria-expanded="false" aria-label="View details for #TXN-9024D">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>
-                                </button>
-                            </td>
-                        </tr>
-                        <tr>
-                            <td class="pay-txn">#TXN-9025E</td>
-                            <td class="pay-user">Vikram Desai</td>
-                            <td class="pay-amount">&#8377;680</td>
-                            <td>24 Oct, 04:55 PM</td>
-                            <td>
-                                <span class="pay-method">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2" /><path d="M15 18H9" /><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.62l-3.48-4.35A1 1 0 0 0 17.52 8H14" /><circle cx="17" cy="18" r="2" /><circle cx="7" cy="18" r="2" /></svg>
-                                    <span>Cash on Delivery (COD)</span>
-                                </span>
-                            </td>
-                            <td><span class="pay-pill is-completed">Completed</span></td>
-                            <td class="col-action">
-                                <button type="button" class="pay-view" aria-expanded="false" aria-label="View details for #TXN-9025E">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>
-                                </button>
-                            </td>
-                        </tr>
+                        <asp:Repeater ID="rptPayments" runat="server" OnItemCommand="rptPayments_ItemCommand">
+                            <ItemTemplate>
+                                <tr>
+                                    <td class="pay-txn">#<%# Server.HtmlEncode(Eval("TransactionId").ToString()) %></td>
+                                    <td class="pay-user"><%# Server.HtmlEncode(Eval("CustomerName").ToString()) %></td>
+                                    <td class="pay-amount">&#8377;<%# Eval("Amount", "{0:N2}") %></td>
+                                    <td><%# Eval("PaidOn", "{0:dd MMM, hh:mm tt}") %></td>
+                                    <td>
+                                        <span class="pay-method">
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2" /><path d="M15 18H9" /><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.62l-3.48-4.35A1 1 0 0 0 17.52 8H14" /><circle cx="17" cy="18" r="2" /><circle cx="7" cy="18" r="2" /></svg>
+                                            <span><%# Server.HtmlEncode(Eval("PaymentMethod").ToString()) %></span>
+                                        </span>
+                                    </td>
+                                    <td><span class='<%# StatusPillClass(Eval("Status")) %>'><%# StatusPillText(Eval("Status")) %></span></td>
+                                    <td class="col-action">
+                                        <button type="button" class="pay-view" aria-expanded="false"
+                                            aria-label='<%# "View details for " + Eval("TransactionId") %>'>
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>
+                                        </button>
+                                        <%-- Offered only on a Pending payment whose order is Delivered.
+                                             CanSettle decides that; the server re-checks both conditions
+                                             under lock before writing, so hiding the button is a
+                                             convenience, never the control. --%>
+                                        <asp:LinkButton ID="btnSettle" runat="server"
+                                            CssClass="pay-settle"
+                                            CommandName="SettlePayment"
+                                            CommandArgument='<%# Eval("PaymentId") %>'
+                                            Visible='<%# (bool)Eval("CanSettle") %>'
+                                            OnClientClick='<%# "return confirm(&#39;Record cash received for " + Eval("TransactionId") + "? This marks the payment Completed and cannot be undone from this screen.&#39;);" %>'
+                                            ToolTip="Record that the Cash on Delivery amount was collected">Settle</asp:LinkButton>
+                                    </td>
+                                </tr>
+                            </ItemTemplate>
+                        </asp:Repeater>
+                        <asp:PlaceHolder ID="phNoPayments" runat="server" Visible="false">
+                            <tr><td colspan="7" style="text-align:center; padding:20px;">No transactions match that search.</td></tr>
+                        </asp:PlaceHolder>
                     </tbody>
                 </table>
             </div>

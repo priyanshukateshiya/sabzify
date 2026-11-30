@@ -352,6 +352,16 @@
                 DisplayMode="SingleParagraph" HeaderText="Please complete the highlighted fields"
                 ShowMessageBox="false" CssClass="summary-error" />
 
+            <%-- Rejects a name another category already uses. The row being
+                 edited is excluded, so saving a category under its own name is
+                 allowed. --%>
+            <asp:CustomValidator ID="cvCategoryName" runat="server"
+                ControlToValidate="txtCategoryName"
+                OnServerValidate="cvCategoryName_ServerValidate"
+                Text="Another category already uses that name"
+                ValidationGroup="Category" Display="Dynamic"
+                CssClass="summary-error" EnableClientScript="false" />
+
             <div class="editcat-actions">
                 <asp:Button ID="btnCancel" runat="server" Text="Cancel" CssClass="btn-cancel"
                     CausesValidation="false" UseSubmitBehavior="false"

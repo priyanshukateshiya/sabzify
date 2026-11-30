@@ -70,7 +70,13 @@
         protected global::System.Web.UI.WebControls.Label lblSmsAlerts;
 
 
+        protected global::System.Web.UI.WebControls.Literal litInitials;
+
         protected global::System.Web.UI.WebControls.ValidationSummary vsAdminProfile;
+
+        protected global::System.Web.UI.WebControls.CustomValidator cvSave;
+
+        protected global::System.Web.UI.WebControls.Panel pnlSaved;
 
         protected global::System.Web.UI.WebControls.Button btnSave;
     }

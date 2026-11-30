@@ -15,7 +15,12 @@ sqlcmd -S "(localdb)\MSSQLLocalDB" -E -b -I -d Sabzify -i Database\SabzifyDataba
 sqlcmd -S "(localdb)\MSSQLLocalDB" -E -b -I -d Sabzify -i Database\Migrations\001_PasswordResetTokens_Otp.sql
 sqlcmd -S "(localdb)\MSSQLLocalDB" -E -b -I -d Sabzify -i Database\Migrations\002_StoreSettings.sql
 sqlcmd -S "(localdb)\MSSQLLocalDB" -E -b -I -d Sabzify -i Database\Migrations\003_SeedAccountPasswords.sql
+sqlcmd -S "(localdb)\MSSQLLocalDB" -E -b -I -d Sabzify -i Database\Migrations\004_PaymentStatusHistory.sql
 ```
+
+**004 is not optional.** Checkout writes an opening row into
+`PaymentStatusHistory` inside the same transaction that creates the payment, so
+on a database without that table placing an order fails.
 
 `sqlcmd` is at
 `C:\Program Files\Microsoft SQL Server\Client SDK\ODBC\170\Tools\Binn\SQLCMD.EXE`.
@@ -39,13 +44,14 @@ empty, and migration 003 only touches an account whose password is still unset.
 | `Migrations/001_PasswordResetTokens_Otp.sql` | Reshapes `PasswordResetTokens` for the OTP flow: hashed OTP + salt, resend cooldown timestamps, account binding, `IsActive`/`UsedUtc`, and a unique filtered index allowing at most one live token per account. Drops the plaintext `Code` column. |
 | `Migrations/002_StoreSettings.sql` | Adds `StoreSettings` and seeds `DeliveryCharge` (20), `OrderDiscount` (10) and `FreeDeliveryThreshold` (0) — figures that used to be JavaScript constants on Cart and Checkout that disagreed with each other. |
 | `Migrations/003_SeedAccountPasswords.sql` | Gives the six seeded demo accounts a working PBKDF2 password. Without it they exist but nobody can sign in, because the seed writes an unusable `!SET-ME!` hash. |
+| `Migrations/004_PaymentStatusHistory.sql` | Adds `PaymentStatusHistory`, the audit trail for payment status changes: one row per change, written in the same transaction as the change. Records who settled a Cash-on-Delivery payment and when. Required — checkout writes to it. |
 | `Proposed/01_FK_Index_Coverage.sql` | Pre-existing analysis script. Not part of the setup. |
 
 ## Demo accounts
 
 `003_SeedAccountPasswords.sql` restores the six accounts the old in-memory
 `AuthHelper` had, with the same passwords. Those passwords are in the Git
-history of `AuthHelper.cs`, so **treat all six as public**. Change them through
+history of `AuthHelper`, so **treat all six as public**. Change them through
 the application, or delete the accounts, before this site is exposed to anyone.
 
 | Type | Email | Password |
@@ -58,7 +64,7 @@ the application, or delete the accounts, before this site is exposed to anyone.
 | Admin | admin@gmail.com | `Admin@123` |
 
 Passwords are stored as PBKDF2-HMAC-SHA256, 100 000 iterations, with a 128-bit
-random salt per account (`PasswordHasher.cs`). `PasswordHash` holds
+random salt per account (`PasswordHasher`). `PasswordHash` holds
 `PBKDF2-SHA256$<iterations>$<base64 key>` and `PasswordSalt` the base64 salt, so
 the cost can be raised later without invalidating existing rows.
 
@@ -72,24 +78,33 @@ Change only the `Data Source` in `sabzify/Web.config`:
      providerName="System.Data.SqlClient" />
 ```
 
-No connection string exists anywhere in C# — `Db.cs` reads this one entry and
+No connection string exists anywhere in C# — the `Db` class (in `sabzify/Home.aspx.cs`) reads this one entry and
 every repository goes through it.
 
-## Email (password-reset OTP)
+## Email (password-reset link)
 
-Nothing is sent until SMTP is configured, and the OTP pages say so rather than
-pretending a code went out. Put the real credentials in
-`sabzify/App_Data/smtp.local.config`, which `Web.config` already pulls in and
+Nothing is sent until SMTP is configured, and the reset pages say so rather than
+pretending a link went out. Put the two secrets — and **only** the two secrets —
+in `sabzify/App_Data/smtp.local.config`, which `Web.config` already pulls in and
 `.gitignore` already excludes:
 
 ```xml
 <appSettings>
-  <add key="SmtpHost" value="smtp.gmail.com" />
   <add key="SmtpUsername" value="you@gmail.com" />
-  <add key="SmtpPassword" value="your-16-char-app-password" />
-  <add key="SmtpFromEmail" value="you@gmail.com" />
+  <add key="SmtpPassword" value="your16charapppassword" />
 </appSettings>
 ```
 
+Do **not** add `SmtpHost` or `SmtpFromEmail` here. They already live in
+`Web.config`, and because the keys in this file win over the ones there, a
+copy-pasted placeholder would silently override the real sender address.
+
+Never put `SmtpUsername` or `SmtpPassword` in `Web.config` itself — that file is
+tracked by Git. (It has happened: a pasted App Password was found there on
+2026-10-18 and had to be moved.)
+
 For Gmail that must be an **App Password** from a 2FA-enabled account; a normal
-account password is refused.
+account password is refused. Store it as the bare 16 characters: Google displays
+it as four space-separated groups, and the spaces will fail authentication —
+with a misleading `net_io_connectionclosed` transport error rather than a clear
+rejection. See the `Classify()` comment in `EmailService`.

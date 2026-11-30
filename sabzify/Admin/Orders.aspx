@@ -498,8 +498,11 @@
 
                 <div class="of-action">
                     <span class="of-spacer" aria-hidden="true">&nbsp;</span>
+                    <%-- The button had no handler: the two validated dates were
+                         never read and the tables below never changed. Both bounds
+                         are passed to SQL now. --%>
                     <asp:Button ID="btnFilter" runat="server" Text="Filter Results" CssClass="btn-filter"
-                        ValidationGroup="OrderFilter" />
+                        ValidationGroup="OrderFilter" OnClick="btnFilter_Click" />
                 </div>
             </div>
 
@@ -526,67 +529,40 @@
                                 <th scope="col">Status</th>
                             </tr>
                         </thead>
+                        <%-- Four hardcoded rows - Kiran Patel, Rajesh Mehta, Bhavna
+                             Joshi, Amit Desai - with status dropdowns whose only
+                             behaviour was flashing a "Status updated" toast. Real
+                             orders now, and changing the status writes Orders.Status
+                             plus an OrderStatusHistory row. --%>
                         <tbody>
-                            <tr>
-                                <td class="col-order">ORD001</td>
-                                <td class="col-customer">Kiran Patel</td>
-                                <td class="col-date">Oct 24, 2024</td>
-                                <td class="col-amount"><span>&#8377;</span><span>450</span></td>
-                                <td>
-                                    <asp:DropDownList ID="ddlStatus1" runat="server" CssClass="status-select" AutoPostBack="false" aria-label="Status for ORD001">
-                                        <asp:ListItem Text="Confirmed" Value="Confirmed" Selected="True" />
-                                        <asp:ListItem Text="Out for Delivery" Value="Out for Delivery" />
-                                        <asp:ListItem Text="Delivered" Value="Delivered" />
-                                        <asp:ListItem Text="Pending" Value="Pending" />
-                                        <asp:ListItem Text="Cancelled" Value="Cancelled" />
-                                    </asp:DropDownList>
-                                </td>
-                            </tr>
-                            <tr>
-                                <td class="col-order">ORD002</td>
-                                <td class="col-customer">Rajesh Mehta</td>
-                                <td class="col-date">Oct 24, 2024</td>
-                                <td class="col-amount"><span>&#8377;</span><span>820</span></td>
-                                <td>
-                                    <asp:DropDownList ID="ddlStatus2" runat="server" CssClass="status-select" AutoPostBack="false" aria-label="Status for ORD002">
-                                        <asp:ListItem Text="Confirmed" Value="Confirmed" />
-                                        <asp:ListItem Text="Out for Delivery" Value="Out for Delivery" Selected="True" />
-                                        <asp:ListItem Text="Delivered" Value="Delivered" />
-                                        <asp:ListItem Text="Pending" Value="Pending" />
-                                        <asp:ListItem Text="Cancelled" Value="Cancelled" />
-                                    </asp:DropDownList>
-                                </td>
-                            </tr>
-                            <tr>
-                                <td class="col-order">ORD003</td>
-                                <td class="col-customer">Bhavna Joshi</td>
-                                <td class="col-date">Oct 23, 2024</td>
-                                <td class="col-amount"><span>&#8377;</span><span>310</span></td>
-                                <td>
-                                    <asp:DropDownList ID="ddlStatus3" runat="server" CssClass="status-select" AutoPostBack="false" aria-label="Status for ORD003">
-                                        <asp:ListItem Text="Confirmed" Value="Confirmed" />
-                                        <asp:ListItem Text="Out for Delivery" Value="Out for Delivery" />
-                                        <asp:ListItem Text="Delivered" Value="Delivered" Selected="True" />
-                                        <asp:ListItem Text="Pending" Value="Pending" />
-                                        <asp:ListItem Text="Cancelled" Value="Cancelled" />
-                                    </asp:DropDownList>
-                                </td>
-                            </tr>
-                            <tr>
-                                <td class="col-order">ORD004</td>
-                                <td class="col-customer">Amit Desai</td>
-                                <td class="col-date">Oct 23, 2024</td>
-                                <td class="col-amount"><span>&#8377;</span><span>1,250</span></td>
-                                <td>
-                                    <asp:DropDownList ID="ddlStatus4" runat="server" CssClass="status-select" AutoPostBack="false" aria-label="Status for ORD004">
-                                        <asp:ListItem Text="Confirmed" Value="Confirmed" />
-                                        <asp:ListItem Text="Out for Delivery" Value="Out for Delivery" />
-                                        <asp:ListItem Text="Delivered" Value="Delivered" />
-                                        <asp:ListItem Text="Pending" Value="Pending" Selected="True" />
-                                        <asp:ListItem Text="Cancelled" Value="Cancelled" />
-                                    </asp:DropDownList>
-                                </td>
-                            </tr>
+                            <asp:Repeater ID="rptOrders" runat="server" OnItemDataBound="rptOrders_ItemDataBound">
+                                <ItemTemplate>
+                                    <tr>
+                                        <td class="col-order"><%# Server.HtmlEncode(Eval("OrderNumber").ToString()) %></td>
+                                        <td class="col-customer"><%# Server.HtmlEncode(Eval("CustomerName").ToString()) %></td>
+                                        <td class="col-date"><%# Eval("OrderDateText") %></td>
+                                        <td class="col-amount"><span>&#8377;</span><span><%# Eval("TotalAmount", "{0:N2}") %></span></td>
+                                        <td>
+                                            <asp:HiddenField ID="hfOrderId" runat="server" Value='<%# Eval("OrderId") %>' />
+                                            <%-- AutoPostBack so the change is saved. It was
+                                                 AutoPostBack="false" with no handler at all. --%>
+                                            <asp:DropDownList ID="ddlStatus" runat="server" CssClass="status-select"
+                                                AutoPostBack="true" CausesValidation="false"
+                                                OnSelectedIndexChanged="Status_Changed"
+                                                aria-label='<%# "Status for " + Eval("OrderNumber") %>'>
+                                                <asp:ListItem Text="Pending" Value="Pending" />
+                                                <asp:ListItem Text="Confirmed" Value="Confirmed" />
+                                                <asp:ListItem Text="Out for Delivery" Value="Out for Delivery" />
+                                                <asp:ListItem Text="Delivered" Value="Delivered" />
+                                                <asp:ListItem Text="Cancelled" Value="Cancelled" />
+                                            </asp:DropDownList>
+                                        </td>
+                                    </tr>
+                                </ItemTemplate>
+                            </asp:Repeater>
+                            <asp:PlaceHolder ID="phNoOrders" runat="server" Visible="false">
+                                <tr><td colspan="5" style="text-align:center; padding:18px;">No orders match that filter.</td></tr>
+                            </asp:PlaceHolder>
                         </tbody>
                     </table>
                 </div>
@@ -605,19 +581,19 @@
                                 <th scope="col" class="num">Orders</th>
                             </tr>
                         </thead>
+                        <%-- Three invented dates and counts. Grouped from dbo.Orders now. --%>
                         <tbody>
-                            <tr>
-                                <td>Oct 24, 2024</td>
-                                <td class="num col-count">142</td>
-                            </tr>
-                            <tr>
-                                <td>Oct 23, 2024</td>
-                                <td class="num col-count">128</td>
-                            </tr>
-                            <tr>
-                                <td>Oct 22, 2024</td>
-                                <td class="num col-count">156</td>
-                            </tr>
+                            <asp:Repeater ID="rptDailySales" runat="server">
+                                <ItemTemplate>
+                                    <tr>
+                                        <td><%# Eval("SalesDateText") %></td>
+                                        <td class="num col-count"><%# Eval("OrderCount") %></td>
+                                    </tr>
+                                </ItemTemplate>
+                            </asp:Repeater>
+                            <asp:PlaceHolder ID="phNoSales" runat="server" Visible="false">
+                                <tr><td colspan="2" style="text-align:center; padding:14px;">No sales in this period.</td></tr>
+                            </asp:PlaceHolder>
                         </tbody>
                     </table>
                 </section>
@@ -636,19 +612,19 @@
                                 <th scope="col" class="num">Stock (kg)</th>
                             </tr>
                         </thead>
+                        <%-- Three invented products. Real low-stock rows from dbo.Products. --%>
                         <tbody>
-                            <tr>
-                                <td>Organic Tomatoes</td>
-                                <td class="num col-stock">5</td>
-                            </tr>
-                            <tr>
-                                <td>Fresh Spinach</td>
-                                <td class="num col-stock">2</td>
-                            </tr>
-                            <tr>
-                                <td>Local Potatoes</td>
-                                <td class="num col-stock">8</td>
-                            </tr>
+                            <asp:Repeater ID="rptLowStock" runat="server">
+                                <ItemTemplate>
+                                    <tr>
+                                        <td><%# Server.HtmlEncode(Eval("Name").ToString()) %></td>
+                                        <td class="num col-stock"><%# Eval("StockQuantity") %></td>
+                                    </tr>
+                                </ItemTemplate>
+                            </asp:Repeater>
+                            <asp:PlaceHolder ID="phNoLowStock" runat="server" Visible="false">
+                                <tr><td colspan="2" style="text-align:center; padding:14px;">Nothing is running low.</td></tr>
+                            </asp:PlaceHolder>
                         </tbody>
                     </table>
                 </section>
@@ -669,54 +645,52 @@
                                 <th scope="col" class="num">Units Sold (kg)</th>
                             </tr>
                         </thead>
+                        <%-- Three invented products, one of them in a category
+                             ("Fruiting Vegetables") that does not exist. Aggregated
+                             from dbo.OrderItems now. --%>
                         <tbody>
-                            <tr>
-                                <td class="col-rank">1</td>
-                                <td class="col-product">Organic Potatoes</td>
-                                <td class="col-category">Root Vegetables</td>
-                                <td class="num col-units">450</td>
-                            </tr>
-                            <tr>
-                                <td class="col-rank">2</td>
-                                <td class="col-product">Desi Tomatoes</td>
-                                <td class="col-category">Fruiting Vegetables</td>
-                                <td class="num col-units">320</td>
-                            </tr>
-                            <tr>
-                                <td class="col-rank">3</td>
-                                <td class="col-product">Fresh Coriander</td>
-                                <td class="col-category">Leafy Greens</td>
-                                <td class="num col-units">280</td>
-                            </tr>
+                            <asp:Repeater ID="rptTopProducts" runat="server">
+                                <ItemTemplate>
+                                    <tr>
+                                        <td class="col-rank"><%# Container.ItemIndex + 1 %></td>
+                                        <td class="col-product"><%# Server.HtmlEncode(Eval("ProductName").ToString()) %></td>
+                                        <td class="col-category"><%# Server.HtmlEncode(Eval("CategoryName").ToString()) %></td>
+                                        <td class="num col-units"><%# Eval("UnitsSold") %></td>
+                                    </tr>
+                                </ItemTemplate>
+                            </asp:Repeater>
+                            <asp:PlaceHolder ID="phNoTopProducts" runat="server" Visible="false">
+                                <tr><td colspan="4" style="text-align:center; padding:18px;">No sales in this period.</td></tr>
+                            </asp:PlaceHolder>
                         </tbody>
                     </table>
                 </div>
             </section>
         </div>
 
-        <div class="status-toast" id="statusToast" role="status" aria-live="polite">
+        <%-- Raised by the server after a status change that actually committed.
+             It used to be fired by the dropdown's change event, so it said
+             "Status updated" for a change that was never saved. --%>
+        <asp:Panel ID="pnlStatusToast" runat="server" Visible="false"
+            CssClass="status-toast is-shown" role="status" aria-live="polite">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <polyline points="20 6 9 17 4 12" />
             </svg>
-            <span>Status updated</span>
-        </div>
+            <span><asp:Literal ID="litToastText" runat="server" Text="Status updated" /></span>
+        </asp:Panel>
     </div>
 
-    <%-- UI only: the status dropdowns never post back; a change just flashes the toast. --%>
+    <%-- The script that lived here listened for a change on the status dropdowns
+         and flashed the toast. The dropdowns were AutoPostBack="false" with no
+         handler, so nothing was ever saved - the toast was the entire feature.
+         They post back now; this only fades the server-rendered toast out again. --%>
     <script>
         (function () {
-            var toast = document.getElementById('statusToast');
-            var timer;
-            var selects = document.querySelectorAll('.orders-page .status-select');
-            Array.prototype.forEach.call(selects, function (select) {
-                select.addEventListener('change', function () {
-                    toast.classList.add('is-shown');
-                    clearTimeout(timer);
-                    timer = setTimeout(function () {
-                        toast.classList.remove('is-shown');
-                    }, 2000);
-                });
-            });
+            var toast = document.querySelector('.orders-page .status-toast.is-shown');
+            if (!toast) { return; }
+            window.setTimeout(function () {
+                toast.classList.remove('is-shown');
+            }, 2500);
         })();
     </script>
 </asp:Content>

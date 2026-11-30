@@ -218,6 +218,27 @@
         }
 
         /* Empty state ----------------------------------------------------------- */
+        /* Result of a delete attempt, including the "still has products" refusal. */
+        .cat-page .cat-message {
+            display: block;
+            margin: 0 0 12px;
+            padding: 10px 12px;
+            border-radius: 8px;
+            font-size: 13px;
+        }
+
+        .cat-page .cat-message--ok {
+            background: #E8F5E9;
+            border: 1px solid #C8E6C9;
+            color: #2E7D32;
+        }
+
+        .cat-page .cat-message--err {
+            background: #FFEBEE;
+            border: 1px solid #FFCDD2;
+            color: #C62828;
+        }
+
         .cat-page .cat-empty {
             padding: 44px 20px;
             text-align: center;
@@ -294,7 +315,10 @@
         </div>
 
         <div class="cat-card">
-            <div class="cat-table-wrap" id="catTableWrap">
+            <asp:Label ID="lblCategoryMessage" runat="server" Visible="false" EnableViewState="false"
+                CssClass="cat-message" role="alert" />
+
+            <div class="cat-table-wrap" id="catTableWrap" runat="server">
                 <table class="cat-table">
                     <thead>
                         <tr>
@@ -304,57 +328,44 @@
                             <th scope="col" class="col-actions">Actions</th>
                         </tr>
                     </thead>
+                    <%-- Three hardcoded rows - "Vegetables", "Organic" and "Root
+                         Vegetables" - none of which matched what the catalogue
+                         actually used, on a screen whose save handlers only
+                         redirected. Real rows from dbo.Categories now. --%>
                     <tbody id="catRows">
-                        <tr>
-                            <td class="cat-name">Vegetables</td>
-                            <td><div class="cat-desc">Fresh from farm, daily arrivals of seasonal vegetables.</div></td>
-                            <td><span class="pill pill-active">Active</span></td>
-                            <td>
-                                <div class="actions">
-                                    <button type="button" class="icon-btn icon-edit" aria-label="Edit Vegetables" title="Edit">
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9" /><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" /></svg>
-                                    </button>
-                                    <button type="button" class="icon-btn icon-delete" aria-label="Delete Vegetables" title="Delete">
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6" /><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" /><path d="M10 11v6M14 11v6" /><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" /></svg>
-                                    </button>
-                                </div>
-                            </td>
-                        </tr>
-                        <tr>
-                            <td class="cat-name">Organic</td>
-                            <td><div class="cat-desc">Pesticide free, certified organic produce.</div></td>
-                            <td><span class="pill pill-active">Active</span></td>
-                            <td>
-                                <div class="actions">
-                                    <button type="button" class="icon-btn icon-edit" aria-label="Edit Organic" title="Edit">
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9" /><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" /></svg>
-                                    </button>
-                                    <button type="button" class="icon-btn icon-delete" aria-label="Delete Organic" title="Delete">
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6" /><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" /><path d="M10 11v6M14 11v6" /><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" /></svg>
-                                    </button>
-                                </div>
-                            </td>
-                        </tr>
-                        <tr>
-                            <td class="cat-name">Root Vegetables</td>
-                            <td><div class="cat-desc">Direct harvest potatoes, carrots, onions, and garlic.</div></td>
-                            <td><span class="pill pill-inactive">Inactive</span></td>
-                            <td>
-                                <div class="actions">
-                                    <button type="button" class="icon-btn icon-edit" aria-label="Edit Root Vegetables" title="Edit">
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9" /><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" /></svg>
-                                    </button>
-                                    <button type="button" class="icon-btn icon-delete" aria-label="Delete Root Vegetables" title="Delete">
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6" /><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" /><path d="M10 11v6M14 11v6" /><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" /></svg>
-                                    </button>
-                                </div>
-                            </td>
-                        </tr>
+                        <asp:Repeater ID="rptCategories" runat="server" OnItemCommand="rptCategories_ItemCommand">
+                            <ItemTemplate>
+                                <tr>
+                                    <td class="cat-name"><%# Server.HtmlEncode(Eval("Name").ToString()) %></td>
+                                    <td><div class="cat-desc"><%# Server.HtmlEncode(Convert.ToString(Eval("Description"))) %></div></td>
+                                    <td>
+                                        <span class='<%# (bool)Eval("IsActive") ? "pill pill-active" : "pill pill-inactive" %>'>
+                                            <%# Server.HtmlEncode(Eval("Status").ToString()) %>
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <div class="actions">
+                                            <%-- Edit used to scrape the name out of the cell and pass
+                                                 it in the query string, because there was no id to
+                                                 pass. It carries the real CategoryId now. --%>
+                                            <asp:HyperLink runat="server" CssClass="icon-btn icon-edit" ToolTip="Edit" NavigateUrl='<%# "EditCategory.aspx?id=" + Eval("CategoryId") %>'><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9" /><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" /></svg></asp:HyperLink>
+                                            <asp:LinkButton runat="server" CssClass="icon-btn icon-delete" ToolTip="Delete"
+                                                CommandName="DeleteCategory"
+                                                CommandArgument='<%# Eval("CategoryId") %>'
+                                                CausesValidation="false"
+                                                OnClientClick="return confirm('Delete this category?');">
+                                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6" /><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" /><path d="M10 11v6M14 11v6" /><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" /></svg>
+                                            </asp:LinkButton>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </ItemTemplate>
+                        </asp:Repeater>
                     </tbody>
                 </table>
             </div>
 
-            <div class="cat-empty" id="catEmpty" hidden="hidden">
+            <div class="cat-empty" id="catEmpty" runat="server" visible="false">
                 <div class="cat-empty-icon">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" /><line x1="7" y1="7" x2="7.01" y2="7" />
@@ -374,51 +385,8 @@
 
     <%-- UI only (no validation, no postback): edit navigates, delete asks inline
          and removes the row, and the empty state shows when no rows are left. --%>
-    <script>
-        (function () {
-            var rows = document.getElementById('catRows');
-
-            function confirmBlock() {
-                var box = document.createElement('div');
-                box.className = 'confirm';
-                box.innerHTML = '<span class="confirm-text">Delete this category?</span>' +
-                    '<button type="button" class="confirm-btn confirm-yes">Yes</button>' +
-                    '<button type="button" class="confirm-btn confirm-no">No</button>';
-                return box;
-            }
-
-            rows.addEventListener('click', function (e) {
-                var btn = e.target.closest('button');
-                if (!btn) {
-                    return;
-                }
-                var row = btn.closest('tr');
-                var actions = row.querySelector('.actions');
-
-                if (btn.classList.contains('icon-edit')) {
-                    var catName = row ? row.querySelector('.cat-name').textContent.trim() : '';
-                    window.location.href = 'EditCategory.aspx' + (catName ? '?name=' + encodeURIComponent(catName) : '');
-                } else if (btn.classList.contains('icon-delete')) {
-                    actions.hidden = true;
-                    var box = row.querySelector('.confirm');
-                    if (!box) {
-                        box = confirmBlock();
-                        actions.parentNode.appendChild(box);
-                    }
-                    box.hidden = false;
-                    box.querySelector('.confirm-no').focus();
-                } else if (btn.classList.contains('confirm-no')) {
-                    row.querySelector('.confirm').hidden = true;
-                    actions.hidden = false;
-                    actions.querySelector('.icon-delete').focus();
-                } else if (btn.classList.contains('confirm-yes')) {
-                    row.parentNode.removeChild(row);
-                    if (!rows.querySelector('tr')) {
-                        document.getElementById('catTableWrap').hidden = true;
-                        document.getElementById('catEmpty').hidden = false;
-                    }
-                }
-            });
-        })();
-    </script>
+    <%-- The script that lived here removed the row from the DOM on "Yes" and
+         wrote nothing - a reload brought the category straight back. Delete is a
+         postback now, and it is refused when products still reference the
+         category rather than failing at the foreign key. --%>
 </asp:Content>

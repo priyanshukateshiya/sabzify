@@ -49,5 +49,9 @@
         protected global::System.Web.UI.WebControls.ValidationSummary vsAdminVerify;
 
         protected global::System.Web.UI.WebControls.Button btnVerifyCode;
+
+        protected global::System.Web.UI.WebControls.Button btnResendCode;
+
+        protected global::System.Web.UI.WebControls.Literal litResendHint;
     }
 }

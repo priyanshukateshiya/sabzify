@@ -13,6 +13,16 @@ namespace sabzify.Admin
                 {
                     Response.Redirect("~/Admin/Dashboard.aspx", true);
                 }
+
+                // Admin/ResetPassword.aspx redirects here after a successful
+                // change, which otherwise landed on an ordinary login page with
+                // no sign that anything had happened.
+                if (Request.QueryString["reset"] == "1")
+                {
+                    lblError.Text = "Your password has been changed. Please sign in with it.";
+                    lblError.ForeColor = System.Drawing.Color.FromArgb(0x2E, 0x7D, 0x32);
+                    lblError.Visible = true;
+                }
             }
         }
 
@@ -42,7 +52,10 @@ namespace sabzify.Admin
             }
             else
             {
+                // One message whether the address is unknown, the password is
+                // wrong, or the account has been deactivated.
                 lblError.Text = "Invalid admin email or password. Please check your credentials.";
+                lblError.ForeColor = System.Drawing.Color.Empty;
                 lblError.Visible = true;
             }
         }

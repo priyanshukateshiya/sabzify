@@ -37,6 +37,18 @@
             display: none;
         }
 
+        /* Confirmation that a save reached dbo.AdminUsers. */
+        .profile-page .ep-saved {
+            display: block;
+            margin: -4px 0 14px;
+            padding: 9px 12px;
+            border-radius: 7px;
+            background: #E8F5E9;
+            border: 1px solid #C8E6C9;
+            color: #2E7D32;
+            font-size: 11.5px;
+        }
+
         .profile-page .ep-alert {
             display: flex;
             align-items: flex-start;
@@ -530,9 +542,13 @@
                 <%-- Profile photo. Optional (keeping the current photo is normal), so
                      there is no RequiredFieldValidator. --%>
                 <div class="photo-block">
-                    <div class="photo-avatar" id="photoAvatar">
-                        <img id="imgPreview" alt="Profile photo preview" />
-                        <span class="photo-initials" aria-hidden="true">PK</span>
+                    <%-- src and has-photo come from the stored photo on every
+                         render. The FileReader below still overwrites both while
+                         a new file is being picked, so the local preview is
+                         unchanged; this only makes the SAVED photo show up. --%>
+                    <div class="photo-avatar<%= CurrentPhotoClass %>" id="photoAvatar">
+                        <img id="imgPreview" alt="Profile photo preview"<%= CurrentPhotoSrcAttribute %> />
+                        <span class="photo-initials" aria-hidden="true"><asp:Literal ID="litInitials" runat="server" /></span>
                     </div>
                     <div class="photo-side">
                         <p class="photo-title">Profile Photo</p>
@@ -544,17 +560,18 @@
                                 <span>Upload New Photo</span>
                             </button>
                             <button type="button" class="btn-remove" id="btnRemovePhoto">Remove</button>
-                            <asp:FileUpload ID="fuPhoto" runat="server" CssClass="photo-file" aria-label="Profile photo" />
+                            <asp:FileUpload ID="fuPhoto" runat="server" CssClass="photo-file" aria-label="Profile photo"
+                                accept=".jpg,.jpeg,.jfif,.png,.gif,.webp,image/jpeg,image/png,image/gif,image/webp" />
                         </div>
                         <div class="photo-msgs">
-                            <p class="photo-hint">JPG, PNG or GIF. Max 2 MB.</p>
+                            <p class="photo-hint">JPG, PNG, GIF or WEBP. Max 2 MB.</p>
                             <div class="photo-errors">
                                 <%-- Case-insensitive via character classes: the client
                                      script runs this pattern as a JavaScript RegExp,
                                      which does not understand the .NET (?i) flag. --%>
                                 <asp:RegularExpressionValidator ID="revPhotoType" runat="server" ControlToValidate="fuPhoto"
-                                    ValidationExpression="^$|.+\.([Jj][Pp][Gg]|[Jj][Pp][Ee][Gg]|[Pp][Nn][Gg]|[Gg][Ii][Ff])$"
-                                    Text="Use a JPG, PNG or GIF file" Display="Dynamic"
+                                    ValidationExpression="^$|.+\.([Jj][Pp][Gg]|[Jj][Pp][Ee][Gg]|[Jj][Ff][Ii][Ff]|[Pp][Nn][Gg]|[Gg][Ii][Ff]|[Ww][Ee][Bb][Pp])$"
+                                    Text="Use a JPG, PNG, GIF or WEBP file" Display="Dynamic"
                                     CssClass="field-error" ValidationGroup="AdminProfile" />
                                 <%-- Checked on both sides. The client function measures the file with
                                      the File API so an oversized photo is never uploaded at all; the
@@ -572,7 +589,7 @@
                 <div class="field-row">
                     <div class="field">
                         <asp:Label ID="lblFullName" runat="server" AssociatedControlID="txtFullName" Text="Full Name" />
-                        <asp:TextBox ID="txtFullName" runat="server" Text="Priyanshu kateshiya" autocomplete="name" />
+                        <asp:TextBox ID="txtFullName" runat="server" MaxLength="100" autocomplete="name" />
                         <asp:RequiredFieldValidator ID="rfvFullName" runat="server" ControlToValidate="txtFullName"
                             Text="Full name is required" ValidationGroup="AdminProfile" Display="Dynamic"
                             CssClass="field-error" SetFocusOnError="true" />
@@ -584,7 +601,9 @@
 
                     <div class="field">
                         <asp:Label ID="lblEmail" runat="server" AssociatedControlID="txtEmail" Text="Email Address" />
-                        <asp:TextBox ID="txtEmail" runat="server" Text="admin@sabzify.com" autocomplete="email" />
+                        <%-- Read-only: the address is the account key, so it is shown but not
+                             editable here. It used to be a hardcoded default. --%>
+                        <asp:TextBox ID="txtEmail" runat="server" ReadOnly="true" autocomplete="email" />
                         <asp:RequiredFieldValidator ID="rfvEmail" runat="server" ControlToValidate="txtEmail"
                             Text="Email address is required" ValidationGroup="AdminProfile" Display="Dynamic"
                             CssClass="field-error" SetFocusOnError="true" />
@@ -597,7 +616,7 @@
 
                 <div class="field">
                     <asp:Label ID="lblMobile" runat="server" AssociatedControlID="txtMobile" Text="Mobile Number" />
-                    <asp:TextBox ID="txtMobile" runat="server" Text="+91 8401368370" autocomplete="tel" />
+                    <asp:TextBox ID="txtMobile" runat="server" MaxLength="16" autocomplete="tel" />
                     <asp:RequiredFieldValidator ID="rfvMobile" runat="server" ControlToValidate="txtMobile"
                         Text="Mobile number is required" ValidationGroup="AdminProfile" Display="Dynamic"
                         CssClass="field-error" SetFocusOnError="true" />
@@ -678,7 +697,7 @@
                         <span class="field-label">Notifications</span>
                         <div class="toggle-list">
                             <div class="toggle-item">
-                                <asp:CheckBox ID="chkEmailNotifications" runat="server" Checked="true" />
+                                <asp:CheckBox ID="chkEmailNotifications" runat="server" />
                                 <asp:Label ID="lblEmailNotifications" runat="server" AssociatedControlID="chkEmailNotifications"><span class="switch" aria-hidden="true"></span>Email Notifications</asp:Label>
                             </div>
                             <div class="toggle-item">
@@ -693,6 +712,17 @@
             <asp:ValidationSummary ID="vsAdminProfile" runat="server" ValidationGroup="AdminProfile"
                 DisplayMode="SingleParagraph" HeaderText="Please complete the highlighted fields"
                 ShowMessageBox="false" CssClass="summary-error" />
+
+            <%-- Carries a database failure, or a wrong current password, back to
+                 the form. btnSave_Click used to be a bare redirect, so every one
+                 of these fields was collected and discarded. --%>
+            <asp:CustomValidator ID="cvSave" runat="server"
+                ValidationGroup="AdminProfile" Display="Dynamic"
+                CssClass="summary-error" EnableClientScript="false" />
+
+            <asp:Panel ID="pnlSaved" runat="server" Visible="false" CssClass="ep-saved" role="status">
+                Your profile has been updated.
+            </asp:Panel>
 
             <div class="ep-actions">
                 <%-- A plain link, not an <asp:Button PostBackUrl>. Cancel only needs to
@@ -764,7 +794,8 @@
     </script>
 
     <%-- UI only: photo preview. It never blocks or rejects a file; the type and
-         size rules belong to the validators above. --%>
+         size rules belong to the validators above. A file they would reject is
+         simply not previewed. --%>
     <script>
         (function () {
             var fileInput = document.getElementById('<%= fuPhoto.ClientID %>');
@@ -795,6 +826,24 @@
                 preview.removeAttribute('src');
             }
 
+            // The photo already saved on the account. Clearing a picked file used
+            // to fall back to the initials, as if the saved photo had been deleted.
+            var savedSrc = preview.getAttribute('src');
+            function showSaved() {
+                if (savedSrc) {
+                    preview.src = savedSrc;
+                    avatar.classList.add('has-photo');
+                } else {
+                    showInitials();
+                }
+            }
+
+            // Same rules as revPhotoType and cvPhotoSize.
+            var maxBytes = parseInt(photoValidators[0] && photoValidators[0].getAttribute('data-max-bytes'), 10) || 2097152;
+            function isPreviewable(file) {
+                return /\.(jpe?g|jfif|png|gif|webp)$/i.test(file.name) && file.size <= maxBytes;
+            }
+
             uploadBtn.addEventListener('click', function () {
                 fileInput.click();
             });
@@ -805,11 +854,15 @@
             fileInput.addEventListener('change', function () {
                 var file = fileInput.files && fileInput.files[0];
                 if (!file) {
-                    showInitials();
+                    showSaved();
                     removeBtn.classList.remove('is-shown');
                     return;
                 }
                 removeBtn.classList.add('is-shown');
+                if (!isPreviewable(file)) {
+                    showSaved();
+                    return;
+                }
                 var reader = new FileReader();
                 reader.onload = function (e) {
                     preview.src = e.target.result;
@@ -820,7 +873,7 @@
 
             removeBtn.addEventListener('click', function () {
                 fileInput.value = '';
-                showInitials();
+                showSaved();
                 removeBtn.classList.remove('is-shown');
                 revalidatePhoto();
                 uploadBtn.focus();

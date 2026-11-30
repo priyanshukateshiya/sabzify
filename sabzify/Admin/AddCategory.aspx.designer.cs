@@ -26,6 +26,8 @@
 
         protected global::System.Web.UI.WebControls.ValidationSummary vsCategory;
 
+        protected global::System.Web.UI.WebControls.CustomValidator cvCategoryName;
+
         protected global::System.Web.UI.WebControls.Button btnCancel;
 
         protected global::System.Web.UI.WebControls.Button btnSaveCategory;

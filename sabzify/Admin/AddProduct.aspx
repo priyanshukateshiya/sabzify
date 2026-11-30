@@ -729,13 +729,12 @@
                                 <asp:Label ID="lblCategory" runat="server" AssociatedControlID="ddlCategory"
                                     Text="Category <span class='req'>*</span>" />
                                 <div class="select-wrap">
-                                    <asp:DropDownList ID="ddlCategory" runat="server">
-                                        <asp:ListItem Text="Select Category" Value="" Selected="True" />
-                                        <asp:ListItem Text="Vegetables" Value="Vegetables" />
-                                        <asp:ListItem Text="Leafy Greens" Value="Leafy Greens" />
-                                        <asp:ListItem Text="Root Vegetables" Value="Root Vegetables" />
-                                        <asp:ListItem Text="Marrows" Value="Marrows" />
-                                    </asp:DropDownList>
+                                    <%-- Filled from dbo.Categories in Page_Load. The four
+                                         names were hardcoded here, and EditProduct listed six
+                                         different ones - so a product saved from one screen
+                                         could not be edited on the other. --%>
+                                    <asp:DropDownList ID="ddlCategory" runat="server"
+                                        DataTextField="Name" DataValueField="CategoryId" />
                                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                                         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                         <polyline points="6 9 12 15 18 9" />

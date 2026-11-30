@@ -213,6 +213,20 @@
             display: none;
         }
 
+        /* The reset link is emailed, so the confirmation stays on this page
+           rather than moving the administrator to a code-entry screen. */
+        .admin-forgot .summary-success {
+            margin: 0 0 4px;
+            font-size: 11px;
+            line-height: 1.4;
+            color: #1F7A3A;
+            text-align: center;
+        }
+
+        .admin-forgot .summary-success:empty {
+            display: none;
+        }
+
         .admin-forgot input.af-btn {
             display: block;
             width: 100%;
@@ -306,7 +320,13 @@
                     </div>
 
                     <h1 class="af-title">Reset Admin Password</h1>
-                    <p class="af-subtitle">Enter your admin email address to receive a password reset link.</p>
+                    <p class="af-subtitle">Enter your admin email address to receive a 6-digit verification code.</p>
+
+                    <%-- Server-side problems only (mail unavailable, too many
+                         requests). An address that is not an administrator is never
+                         reported: it moves on exactly like a successful send. --%>
+                    <asp:Label ID="lblError" runat="server" CssClass="summary-error"
+                        EnableViewState="false" Visible="false" role="alert" />
 
                     <div class="af-field">
                         <asp:Label ID="lblEmail" runat="server" AssociatedControlID="txtEmail" CssClass="af-label" Text="Admin Email Address" />
@@ -342,7 +362,7 @@
                         <svg viewBox="0 0 24 24" aria-hidden="true">
                             <path d="M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z" />
                         </svg>
-                        For security, reset links expire in 15 minutes.
+                        For security, the code expires 1 minute after it is sent.
                     </p>
 
                 </div>

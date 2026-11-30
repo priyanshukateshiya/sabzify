@@ -395,9 +395,15 @@
                         Text="Verify Code &#8594;" ValidationGroup="AdminVerify"
                         OnClick="btnVerifyCode_Click" />
 
+                    <%-- A real postback now. This was a <button type="button"> whose
+                         only behaviour was a JavaScript countdown - clicking it after
+                         30 seconds re-ran the timer and sent nothing. --%>
                     <p class="av-resend">
                         Didn't receive the code?
-                        <button type="button" id="btnResend" class="av-resend-btn" disabled="disabled">Resend Code (00:30)</button>
+                        <asp:Button ID="btnResendCode" runat="server" CssClass="av-resend-btn"
+                            Text="Resend Code" CausesValidation="false"
+                            OnClick="btnResendCode_Click" />
+                        <asp:Literal ID="litResendHint" runat="server" />
                     </p>
 
                     <p class="av-foot"><a href="Login.aspx">&#8592; Back to Admin Login</a></p>
@@ -444,28 +450,33 @@
                 });
             });
 
-            var resend = document.getElementById('btnResend');
-            var timer = null;
-
-            function startCountdown() {
-                var left = 30;
-                resend.disabled = true;
-                resend.textContent = 'Resend Code (00:30)';
-                clearInterval(timer);
-                timer = setInterval(function () {
-                    left--;
-                    if (left <= 0) {
-                        clearInterval(timer);
-                        resend.disabled = false;
-                        resend.textContent = 'Resend Code';
-                        return;
-                    }
-                    resend.textContent = 'Resend Code (00:' + (left < 10 ? '0' : '') + left + ')';
-                }, 1000);
+            // The countdown is seeded with the seconds the SERVER says are left,
+            // read from PasswordResetTokens.LastSentUtc, instead of restarting at
+            // 30 on every page load as it used to. It is display only: the button
+            // posts back and the 30-second rule is re-checked in the database, so
+            // re-enabling this button by hand achieves nothing.
+            var resend = document.getElementById('<%= btnResendCode.ClientID %>');
+            var hint = document.getElementById('resendHint');
+            if (!resend || !hint) {
+                return;
             }
 
-            resend.addEventListener('click', startCountdown);
-            startCountdown();
+            var left = parseInt(hint.getAttribute('data-wait') || '0', 10);
+            if (!(left > 0)) {
+                return;
+            }
+
+            resend.disabled = true;
+            var timer = setInterval(function () {
+                left--;
+                if (left <= 0) {
+                    clearInterval(timer);
+                    resend.disabled = false;
+                    hint.textContent = '';
+                    return;
+                }
+                hint.textContent = '(00:' + (left < 10 ? '0' : '') + left + ')';
+            }, 1000);
         })();
     </script>
 </body>

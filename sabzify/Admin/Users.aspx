@@ -66,6 +66,22 @@
                     gap: 8px;
                 }
 
+                /* The search box and status dropdown that replaced the two inert
+                   Filter / Sort buttons. Sized to match .tool-btn beside them. */
+                .users-page .tool-input {
+                    height: 28px;
+                    padding: 0 9px;
+                    border: 1px solid #E1E6EA;
+                    border-radius: 6px;
+                    background: #fff;
+                    font-size: 12px;
+                    color: #1F2A37;
+                }
+
+                .users-page input.tool-input {
+                    min-width: 220px;
+                }
+
                 .users-page .tool-btn {
                     display: inline-flex;
                     align-items: center;
@@ -320,24 +336,22 @@
                 </a>
             </div>
 
+            <%-- The Filter and Sort buttons here were type="button" with no
+                 handler and no script - decoration. They are a real search box and
+                 status filter now, both applied in SQL. --%>
             <div class="users-toolbar">
                 <div class="users-tools">
-                    <button type="button" class="tool-btn">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
-                        </svg>
-                        Filter
-                    </button>
-                    <button type="button" class="tool-btn">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <path d="M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4" />
-                        </svg>
-                        Sort
-                    </button>
+                    <asp:TextBox ID="txtSearch" runat="server" CssClass="tool-input" MaxLength="100"
+                        placeholder="Search name, email or mobile" />
+                    <asp:DropDownList ID="ddlStatus" runat="server" CssClass="tool-input">
+                        <asp:ListItem Value="" Text="All statuses" />
+                        <asp:ListItem Value="active" Text="Active only" />
+                        <asp:ListItem Value="blocked" Text="Blocked only" />
+                    </asp:DropDownList>
+                    <asp:Button ID="btnSearch" runat="server" CssClass="tool-btn" Text="Search"
+                        CausesValidation="false" OnClick="btnSearch_Click" />
                 </div>
-                <span class="users-count">Showing 2 users</span>
+                <span class="users-count"><asp:Literal ID="litCount" runat="server" /></span>
             </div>
 
             <div class="users-card">
@@ -353,37 +367,47 @@
                                 <th scope="col" class="col-action">Action</th>
                             </tr>
                         </thead>
+                        <%-- Two hardcoded rows, "Kiran Patel" and "Rakesh Sheth",
+                             neither of whom was a registered account. Real rows from
+                             dbo.Users now, and Block/Unblock writes Users.IsActive
+                             instead of recolouring a pill. --%>
                         <tbody>
-                            <tr>
-                                <td class="user-name">Kiran Patel</td>
-                                <td class="user-muted">kiran@email.com</td>
-                                <td class="user-muted">+91 98765 43210</td>
-                                <td class="user-muted">Rajkot</td>
-                                <td><span class="pill pill-active">Active</span></td>
-                                <td class="col-action">
-                                    <button type="button" class="act-btn act-toggle act-block">Block</button>
-                                    <span class="act-confirm">
-                                        <span class="act-question">Block this user?</span>
-                                        <button type="button" class="act-yes">Yes</button>
-                                        <button type="button" class="act-no">No</button>
-                                    </span>
-                                </td>
-                            </tr>
-                            <tr>
-                                <td class="user-name">Rakesh Sheth</td>
-                                <td class="user-muted">rakesh@email.com</td>
-                                <td class="user-muted">+91 91234 56789</td>
-                                <td class="user-muted">Rajkot</td>
-                                <td><span class="pill pill-blocked">Blocked</span></td>
-                                <td class="col-action">
-                                    <button type="button" class="act-btn act-toggle act-unblock">Unblock</button>
-                                    <span class="act-confirm">
-                                        <span class="act-question">Unblock this user?</span>
-                                        <button type="button" class="act-yes">Yes</button>
-                                        <button type="button" class="act-no">No</button>
-                                    </span>
-                                </td>
-                            </tr>
+                            <asp:Repeater ID="rptUsers" runat="server" OnItemCommand="rptUsers_ItemCommand">
+                                <ItemTemplate>
+                                    <tr>
+                                        <td class="user-name"><%# Server.HtmlEncode(Eval("DisplayName").ToString()) %></td>
+                                        <td class="user-muted"><%# Server.HtmlEncode(Eval("Email").ToString()) %></td>
+                                        <td class="user-muted"><%# Server.HtmlEncode(Eval("Mobile").ToString()) %></td>
+                                        <td class="user-muted"><%# Server.HtmlEncode(Convert.ToString(Eval("City"))) %></td>
+                                        <td>
+                                            <span class='<%# (bool)Eval("IsActive") ? "pill pill-active" : "pill pill-blocked" %>'>
+                                                <%# (bool)Eval("IsActive") ? "Active" : "Blocked" %>
+                                            </span>
+                                        </td>
+                                        <td class="col-action">
+                                            <%-- OnClientClick's inner quotes are &#39; because the
+                                                 attribute is delimited with ' - a literal ' inside it
+                                                 would close the attribute and break the tag. An
+                                                 ASP.NET comment must stay OUTSIDE the server tag
+                                                 too; between attributes it is a parse error.
+                                                 (Spelled out rather than shown: these comments do
+                                                 not nest, so writing the delimiters here would end
+                                                 this comment early and leak the rest onto the page
+                                                 - which is exactly what used to happen.) --%>
+                                            <asp:LinkButton runat="server"
+                                                CssClass='<%# (bool)Eval("IsActive") ? "act-btn act-toggle act-block" : "act-btn act-toggle act-unblock" %>'
+                                                CommandName="ToggleActive"
+                                                CommandArgument='<%# Eval("UserId") %>'
+                                                CausesValidation="false"
+                                                OnClientClick='<%# (bool)Eval("IsActive") ? "return confirm(&#39;Block this user?&#39;);" : "return confirm(&#39;Unblock this user?&#39;);" %>'
+                                                Text='<%# (bool)Eval("IsActive") ? "Block" : "Unblock" %>' />
+                                        </td>
+                                    </tr>
+                                </ItemTemplate>
+                            </asp:Repeater>
+                            <asp:PlaceHolder ID="phNoUsers" runat="server" Visible="false">
+                                <tr><td colspan="6" style="text-align:center; padding:20px;">No users match that search.</td></tr>
+                            </asp:PlaceHolder>
                         </tbody>
                     </table>
                 </div>
@@ -391,38 +415,8 @@
 
         </div>
 
-        <%-- UI only (no validation, no postback): inline Block/Unblock confirm that flips the row's
-            status pill. --%>
-            <script>
-                (function () {
-
-                    var toggles = document.querySelectorAll('.users-page .act-toggle');
-                    Array.prototype.forEach.call(toggles, function (btn) {
-                        var row = btn.closest('tr');
-                        var pill = row.querySelector('.pill');
-                        var question = row.querySelector('.act-question');
-
-                        btn.addEventListener('click', function () {
-                            row.classList.add('is-confirming');
-                            row.querySelector('.act-no').focus();
-                        });
-
-                        row.querySelector('.act-no').addEventListener('click', function () {
-                            row.classList.remove('is-confirming');
-                            btn.focus();
-                        });
-
-                        row.querySelector('.act-yes').addEventListener('click', function () {
-                            var block = btn.classList.contains('act-block');
-                            pill.textContent = block ? 'Blocked' : 'Active';
-                            pill.className = 'pill ' + (block ? 'pill-blocked' : 'pill-active');
-                            btn.textContent = block ? 'Unblock' : 'Block';
-                            btn.className = 'act-btn act-toggle ' + (block ? 'act-unblock' : 'act-block');
-                            question.textContent = block ? 'Unblock this user?' : 'Block this user?';
-                            row.classList.remove('is-confirming');
-                            btn.focus();
-                        });
-                    });
-                })();
-            </script>
+        <%-- The script that was here relabelled the row's status pill and the
+             button on click and wrote nothing: a reload showed the user active
+             again. Block and Unblock are postbacks now that write Users.IsActive,
+             and the confirmation is a confirm() on the button itself. --%>
     </asp:Content>

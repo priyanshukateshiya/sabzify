@@ -1,7 +1,5 @@
 using System;
-using System.Collections.Generic;
 using System.Linq;
-using System.Web;
 using System.Web.UI;
 using System.Web.UI.WebControls;
 
@@ -14,6 +12,17 @@ namespace sabzify.Admin
             AuthHelper.RequireAdminAuth(this);
         }
 
+        /// <summary>
+        /// Duplicate check against dbo.Users, mirroring the public registration
+        /// form. Built from the same fallback address the handler uses, so the
+        /// check and the insert cannot test different things.
+        /// </summary>
+        protected void cvDuplicateEmail_ServerValidate(object source, ServerValidateEventArgs args)
+        {
+            string email = ResolveEmail();
+            args.IsValid = email.Length == 0 || !UserRepository.EmailExists(email);
+        }
+
         protected void btnCreateUser_Click(object sender, EventArgs e)
         {
             if (!Page.IsValid)
@@ -22,11 +31,7 @@ namespace sabzify.Admin
             }
 
             string fullName = txtFullName.Text.Trim();
-            string email = txtEmail.Text.Trim();
-            string mobile = txtMobile.Text.Trim();
-            // revMobile accepts a space or hyphen, so canonicalise to the 10 digits
-            // before the number is stored or used to build the fallback e-mail key.
-            mobile = new string(mobile.Where(char.IsDigit).ToArray());
+            string mobile = CanonicalMobile();
             string password = txtPassword.Text;
             string street = txtStreet.Text.Trim();
             string city = txtCity.Text.Trim();
@@ -47,9 +52,8 @@ namespace sabzify.Admin
                 FullName = fullName,
                 FirstName = firstName,
                 LastName = lastName,
-                Email = string.IsNullOrEmpty(email) ? $"{mobile}@sabzify.com" : email,
+                Email = ResolveEmail(),
                 Mobile = mobile,
-                Password = password,
                 Address = street,
                 City = city,
                 State = state,
@@ -57,7 +61,9 @@ namespace sabzify.Admin
                 IsActive = chkStatus.Checked
             };
 
-            if (!AuthHelper.Register(newUser, null))
+            // Session is null: an administrator creating an account must not be
+            // signed in as the customer they just created.
+            if (!AuthHelper.Register(newUser, password, null))
             {
                 cvDuplicateEmail.IsValid = false;
                 return;
@@ -65,6 +71,33 @@ namespace sabzify.Admin
 
             Response.Redirect("~/Admin/Users.aspx", false);
             Context.ApplicationInstance.CompleteRequest();
+        }
+
+        /// <summary>
+        /// The address the account will be created under. Email is optional on
+        /// this form, so a synthetic one is derived from the mobile number - the
+        /// behaviour the page already had, kept in one place now that both the
+        /// validator and the handler need it.
+        /// </summary>
+        private string ResolveEmail()
+        {
+            string email = txtEmail.Text.Trim();
+            if (email.Length > 0)
+            {
+                return email;
+            }
+
+            string mobile = CanonicalMobile();
+            return mobile.Length == 0 ? string.Empty : mobile + "@sabzify.com";
+        }
+
+        /// <summary>
+        /// revMobile accepts a space or hyphen, so the number is reduced to its
+        /// ten digits before it is stored or used to build the fallback address.
+        /// </summary>
+        private string CanonicalMobile()
+        {
+            return new string((txtMobile.Text ?? string.Empty).Where(char.IsDigit).ToArray());
         }
     }
 }
